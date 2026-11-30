@@ -7,7 +7,7 @@
     <title>Postman API Client - JobHarbour Microservices Workspace</title>
     <link rel="icon" href="/images/favicon-jobharbour.ico" sizes="any">
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
@@ -42,47 +42,47 @@
         <!-- Left: Workspace & Logo -->
         <div class="flex items-center gap-3">
             <a href="/" class="flex items-center gap-2 group" title="Kembali ke Beranda JobHarbour">
-                <div class="w-7 h-7 rounded-lg bg-orange-600 flex items-center justify-center shadow-md shadow-orange-600/30">
+                <div class="w-7 h-7 rounded-lg bg-orange-600 flex items-center justify-center shadow-md shadow-orange-600/30 shrink-0">
                     <svg class="w-4 h-4 text-white fill-current" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
                 </div>
                 <div class="flex flex-col">
                     <div class="flex items-center gap-1.5">
-                        <span class="text-xs font-bold text-white tracking-wide">JobHarbour API Client</span>
-                        <span class="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-orange-500/20 text-orange-400 border border-orange-500/30">Postman Web</span>
+                        <span class="text-xs font-bold text-white tracking-wide whitespace-nowrap">JobHarbour API Client</span>
+                        <span class="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-orange-500/20 text-orange-400 border border-orange-500/30 whitespace-nowrap">Postman Web</span>
                     </div>
-                    <span class="text-[10px] text-zinc-400 -mt-0.5">Workspace: Pemrograman Web Service (Kelompok 4)</span>
+                    <span class="text-[10px] text-zinc-400 -mt-0.5 hidden sm:block">Workspace: Pemrograman Web Service (Kelompok 4)</span>
                 </div>
             </a>
         </div>
 
         <!-- Center: Quick Role Switcher (1-Click Login JWT) -->
-        <div class="hidden md:flex items-center gap-1.5 bg-zinc-900 border border-zinc-800 rounded-lg p-1 text-xs">
-            <span class="text-[11px] text-zinc-400 px-2 font-medium">Masuk Otomatis:</span>
-            <button type="button" onclick="loginPreset('budi@jobharbour.id', 'password123', 'Budi Santoso', 'applicant')" class="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 hover:text-white transition cursor-pointer" title="Login sebagai Pelamar">
+        <div class="hidden lg:flex items-center gap-1.5 bg-zinc-900 border border-zinc-800 rounded-lg p-1 text-xs">
+            <span class="text-[11px] text-zinc-400 px-2 font-medium whitespace-nowrap">Masuk Otomatis:</span>
+            <button type="button" onclick="loginPreset('budi@jobharbour.id', 'password123', 'Budi Santoso', 'applicant', this)" class="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 hover:text-white transition cursor-pointer whitespace-nowrap" title="Login sebagai Pelamar">
                 👤 Budi (Pelamar)
             </button>
-            <button type="button" onclick="loginPreset('recruiter@jobharbour.id', 'password123', 'PT Solusi Teknologi', 'recruiter')" class="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 hover:text-white transition cursor-pointer" title="Login sebagai Recruiter Resmi">
+            <button type="button" onclick="loginPreset('recruiter@jobharbour.id', 'password123', 'PT Solusi Teknologi', 'recruiter', this)" class="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 hover:text-white transition cursor-pointer whitespace-nowrap" title="Login sebagai Recruiter Resmi">
                 🏢 Recruiter (Resmi)
             </button>
-            <button type="button" onclick="loginPreset('recruiter.baru@jobharbour.id', 'password123', 'Recruiter Belum Verif', 'recruiter')" class="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 hover:text-white transition cursor-pointer" title="Login sebagai Recruiter Baru Belum Verifikasi">
+            <button type="button" onclick="loginPreset('recruiter.baru@jobharbour.id', 'password123', 'Recruiter Belum Verif', 'recruiter', this)" class="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 hover:text-white transition cursor-pointer whitespace-nowrap" title="Login sebagai Recruiter Baru Belum Verifikasi">
                 🆕 Recruiter (Trial)
             </button>
-            <button type="button" onclick="loginPreset('admin@jobharbour.id', 'password123', 'Admin Evaluator', 'admin')" class="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 hover:text-white transition cursor-pointer" title="Login sebagai Administrator">
+            <button type="button" onclick="loginPreset('admin@jobharbour.id', 'password123', 'Admin Evaluator', 'admin', this)" class="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 hover:text-white transition cursor-pointer whitespace-nowrap" title="Login sebagai Administrator">
                 🛡️ Admin
             </button>
         </div>
 
         <!-- Right: Environment & Active Token Indicator -->
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 shrink-0">
             <div id="roleChip" class="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-zinc-900 border border-zinc-800 text-xs">
                 <span id="roleDot" class="w-2 h-2 rounded-full bg-zinc-500"></span>
-                <span id="roleText" class="text-zinc-400 font-mono-code text-[11px]">Anonim</span>
-                <button type="button" onclick="clearToken()" class="text-zinc-500 hover:text-rose-400 ml-1 text-xs" title="Hapus token">✕</button>
+                <span id="roleText" class="text-zinc-400 font-mono-code text-[11px] max-w-[140px] truncate">Anonim</span>
+                <button type="button" onclick="clearToken()" class="text-zinc-500 hover:text-rose-400 ml-1 text-xs cursor-pointer" title="Hapus token">✕</button>
             </div>
 
-            <div class="flex items-center gap-1 px-2 py-1 rounded bg-zinc-900 border border-zinc-800 text-[11px] text-zinc-400">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                <span>DDEV Local</span>
+            <div class="hidden sm:flex items-center gap-1 px-2 py-1 rounded bg-zinc-900 border border-zinc-800 text-[11px] text-zinc-400">
+                <span id="envDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                <span id="envLabel">{{ config('app.env') === 'production' ? 'Production' : 'DDEV Local' }}</span>
             </div>
 
             <a href="/docs" target="_blank" class="px-2.5 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs text-zinc-300 hover:text-white transition flex items-center gap-1" title="Buka Swagger UI Asli">
@@ -96,10 +96,19 @@
     <div class="h-9 border-b border-zinc-800 bg-[#151518] flex items-center px-2 gap-1 shrink-0 overflow-x-auto">
         <div id="activeTabPill" class="flex items-center gap-2 px-3 py-1.5 rounded-t-md bg-[#1d1d21] border-t-2 border-orange-500 text-xs text-white font-medium shadow-sm">
             <span id="tabMethodBadge" class="font-mono-code font-bold text-[10px] text-emerald-400">GET</span>
-            <span id="tabTitle" class="truncate max-w-[200px]">Katalog Lowongan Kerja</span>
+            <span id="tabTitle" class="truncate max-w-[240px]">Katalog Lowongan Kerja</span>
         </div>
-        <div class="text-xs text-zinc-500 px-2 ml-auto flex items-center gap-2">
-            <span>Shortcut:</span>
+
+        <!-- Role Recommendation Indicator (UX Enhancement) -->
+        <div id="roleRecommendationBar" class="hidden items-center gap-2 ml-3 px-2.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-300">
+            <span id="roleRecommendationText">Disarankan login sebagai: -</span>
+            <button type="button" id="btnQuickSwitchRole" onclick="loginRecommendedRole(this)" class="px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/40 text-amber-200 font-semibold transition cursor-pointer">
+                Login Akun Ini
+            </button>
+        </div>
+
+        <div class="text-xs text-zinc-500 px-2 ml-auto flex items-center gap-2 shrink-0">
+            <span class="hidden sm:inline">Shortcut:</span>
             <kbd class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 font-mono-code text-[10px]">Ctrl + Enter</kbd>
         </div>
     </div>
@@ -107,8 +116,8 @@
     <!-- Main App Grid: Left Sidebar (Collections) + Center (Request & Response) -->
     <div class="flex-1 flex overflow-hidden">
         
-        <!-- Sidebar: Collections & Endpoints Explorer (Width: 320px) -->
-        <aside class="w-80 border-r border-zinc-800 bg-[#121215] flex flex-col shrink-0 overflow-hidden">
+        <!-- Sidebar: Collections & Endpoints Explorer (Responsive Width: w-64 lg:w-80) -->
+        <aside class="w-64 lg:w-80 border-r border-zinc-800 bg-[#121215] flex flex-col shrink-0 overflow-hidden">
             
             <!-- Sidebar Top: Search Collections -->
             <div class="p-2 border-b border-zinc-800">
@@ -123,27 +132,27 @@
 
                 <!-- Collection 1: Auth & Profile Service -->
                 <div class="collection-group">
-                    <button type="button" onclick="toggleFolder('folder-auth')" class="w-full flex items-center justify-between py-1 text-xs font-semibold text-zinc-300 hover:text-white group">
-                        <span class="flex items-center gap-1.5">
+                    <button type="button" onclick="toggleFolder('folder-auth')" class="w-full flex items-center justify-between py-1 text-xs font-semibold text-zinc-300 hover:text-white group cursor-pointer">
+                        <span class="flex items-center gap-1.5 truncate">
                             <span id="folder-auth-icon" class="text-zinc-500 text-[10px]">▼</span>
-                            <span>📁 1. Auth & Profile (:8001)</span>
+                            <span class="truncate">📁 1. Auth & Profile (:8001)</span>
                         </span>
-                        <span class="text-[10px] text-zinc-500">Nabe'ela</span>
+                        <span class="text-[10px] text-zinc-500 shrink-0">Nabe'ela</span>
                     </button>
                     <div id="folder-auth" class="space-y-0.5 mt-1 pl-3 border-l border-zinc-800">
-                        <button type="button" onclick="selectRequest('auth_login_applicant')" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition">
+                        <button type="button" data-req="auth_login_applicant" onclick="selectRequest('auth_login_applicant', this)" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition cursor-pointer">
                             <span class="font-mono-code font-bold text-[10px] method-post">POST</span>
                             <span class="truncate">Login Pelamar</span>
                         </button>
-                        <button type="button" onclick="selectRequest('auth_login_recruiter')" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition">
+                        <button type="button" data-req="auth_login_recruiter" onclick="selectRequest('auth_login_recruiter', this)" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition cursor-pointer">
                             <span class="font-mono-code font-bold text-[10px] method-post">POST</span>
                             <span class="truncate">Login Recruiter Resmi</span>
                         </button>
-                        <button type="button" onclick="selectRequest('auth_register_validation')" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition">
+                        <button type="button" data-req="auth_register_validation" onclick="selectRequest('auth_register_validation', this)" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition cursor-pointer">
                             <span class="font-mono-code font-bold text-[10px] method-post">POST</span>
                             <span class="truncate">Register Validasi Sandi</span>
                         </button>
-                        <button type="button" onclick="selectRequest('auth_me')" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition">
+                        <button type="button" data-req="auth_me" onclick="selectRequest('auth_me', this)" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition cursor-pointer">
                             <span class="font-mono-code font-bold text-[10px] method-get">GET</span>
                             <span class="truncate">Ambil Profil Pengguna</span>
                         </button>
@@ -152,31 +161,31 @@
 
                 <!-- Collection 2: Job Catalog Service -->
                 <div class="collection-group">
-                    <button type="button" onclick="toggleFolder('folder-catalog')" class="w-full flex items-center justify-between py-1 text-xs font-semibold text-zinc-300 hover:text-white group">
-                        <span class="flex items-center gap-1.5">
+                    <button type="button" onclick="toggleFolder('folder-catalog')" class="w-full flex items-center justify-between py-1 text-xs font-semibold text-zinc-300 hover:text-white group cursor-pointer">
+                        <span class="flex items-center gap-1.5 truncate">
                             <span id="folder-catalog-icon" class="text-zinc-500 text-[10px]">▼</span>
-                            <span>📁 2. Job Catalog (:8002)</span>
+                            <span class="truncate">📁 2. Job Catalog (:8002)</span>
                         </span>
-                        <span class="text-[10px] text-zinc-500">Fahren</span>
+                        <span class="text-[10px] text-zinc-500 shrink-0">Fahren</span>
                     </button>
                     <div id="folder-catalog" class="space-y-0.5 mt-1 pl-3 border-l border-zinc-800">
-                        <button type="button" onclick="selectRequest('catalog_list_boost')" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition">
+                        <button type="button" data-req="catalog_list_boost" onclick="selectRequest('catalog_list_boost', this)" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition cursor-pointer">
                             <span class="font-mono-code font-bold text-[10px] method-get">GET</span>
                             <span class="truncate">Katalog (Priority Boost)</span>
                         </button>
-                        <button type="button" onclick="selectRequest('catalog_verified_only')" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition">
+                        <button type="button" data-req="catalog_verified_only" onclick="selectRequest('catalog_verified_only', this)" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition cursor-pointer">
                             <span class="font-mono-code font-bold text-[10px] method-get">GET</span>
                             <span class="truncate">Filter Lowongan Terverifikasi</span>
                         </button>
-                        <button type="button" onclick="selectRequest('catalog_detail')" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition">
+                        <button type="button" data-req="catalog_detail" onclick="selectRequest('catalog_detail', this)" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition cursor-pointer">
                             <span class="font-mono-code font-bold text-[10px] method-get">GET</span>
                             <span class="truncate">Detail Lowongan Kerja</span>
                         </button>
-                        <button type="button" onclick="selectRequest('catalog_post_trial')" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition">
+                        <button type="button" data-req="catalog_post_trial" onclick="selectRequest('catalog_post_trial', this)" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition cursor-pointer">
                             <span class="font-mono-code font-bold text-[10px] method-post">POST</span>
                             <span class="truncate">Post 1 Lowongan Trial</span>
                         </button>
-                        <button type="button" onclick="selectRequest('catalog_post_blocked')" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition">
+                        <button type="button" data-req="catalog_post_blocked" onclick="selectRequest('catalog_post_blocked', this)" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition cursor-pointer">
                             <span class="font-mono-code font-bold text-[10px] method-post">POST</span>
                             <span class="truncate">Cegat Lowongan Ke-2</span>
                         </button>
@@ -185,23 +194,23 @@
 
                 <!-- Collection 3: Application & Matchmaking -->
                 <div class="collection-group">
-                    <button type="button" onclick="toggleFolder('folder-matchmaking')" class="w-full flex items-center justify-between py-1 text-xs font-semibold text-zinc-300 hover:text-white group">
-                        <span class="flex items-center gap-1.5">
+                    <button type="button" onclick="toggleFolder('folder-matchmaking')" class="w-full flex items-center justify-between py-1 text-xs font-semibold text-zinc-300 hover:text-white group cursor-pointer">
+                        <span class="flex items-center gap-1.5 truncate">
                             <span id="folder-matchmaking-icon" class="text-zinc-500 text-[10px]">▼</span>
-                            <span>📁 3. Matchmaking (:8003)</span>
+                            <span class="truncate">📁 3. Matchmaking (:8003)</span>
                         </span>
-                        <span class="text-[10px] text-zinc-500">Yasir</span>
+                        <span class="text-[10px] text-zinc-500 shrink-0">Yasir</span>
                     </button>
                     <div id="folder-matchmaking" class="space-y-0.5 mt-1 pl-3 border-l border-zinc-800">
-                        <button type="button" onclick="selectRequest('apply_submit')" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition">
+                        <button type="button" data-req="apply_submit" onclick="selectRequest('apply_submit', this)" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition cursor-pointer">
                             <span class="font-mono-code font-bold text-[10px] method-post">POST</span>
                             <span class="truncate">Apply + Hitung Skor Bobot</span>
                         </button>
-                        <button type="button" onclick="selectRequest('apply_duplicate')" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition">
+                        <button type="button" data-req="apply_duplicate" onclick="selectRequest('apply_duplicate', this)" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition cursor-pointer">
                             <span class="font-mono-code font-bold text-[10px] method-post">POST</span>
                             <span class="truncate">Cegat Lamaran Ganda (409)</span>
                         </button>
-                        <button type="button" onclick="selectRequest('apply_my_dock')" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition">
+                        <button type="button" data-req="apply_my_dock" onclick="selectRequest('apply_my_dock', this)" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition cursor-pointer">
                             <span class="font-mono-code font-bold text-[10px] method-get">GET</span>
                             <span class="truncate">Riwayat Pelamar (My Dock)</span>
                         </button>
@@ -210,31 +219,31 @@
 
                 <!-- Collection 4: Recruitment Pipeline ATS -->
                 <div class="collection-group">
-                    <button type="button" onclick="toggleFolder('folder-pipeline')" class="w-full flex items-center justify-between py-1 text-xs font-semibold text-zinc-300 hover:text-white group">
-                        <span class="flex items-center gap-1.5">
+                    <button type="button" onclick="toggleFolder('folder-pipeline')" class="w-full flex items-center justify-between py-1 text-xs font-semibold text-zinc-300 hover:text-white group cursor-pointer">
+                        <span class="flex items-center gap-1.5 truncate">
                             <span id="folder-pipeline-icon" class="text-zinc-500 text-[10px]">▼</span>
-                            <span>📁 4. Pipeline ATS (:8004)</span>
+                            <span class="truncate">📁 4. Pipeline ATS (:8004)</span>
                         </span>
-                        <span class="text-[10px] text-zinc-500">Affif</span>
+                        <span class="text-[10px] text-zinc-500 shrink-0">Affif</span>
                     </button>
                     <div id="folder-pipeline" class="space-y-0.5 mt-1 pl-3 border-l border-zinc-800">
-                        <button type="button" onclick="selectRequest('pipeline_list')" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition">
+                        <button type="button" data-req="pipeline_list" onclick="selectRequest('pipeline_list', this)" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition cursor-pointer">
                             <span class="font-mono-code font-bold text-[10px] method-get">GET</span>
                             <span class="truncate">Daftar Pelamar di Pipeline</span>
                         </button>
-                        <button type="button" onclick="selectRequest('pipeline_anti_idor')" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition">
+                        <button type="button" data-req="pipeline_anti_idor" onclick="selectRequest('pipeline_anti_idor', this)" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition cursor-pointer">
                             <span class="font-mono-code font-bold text-[10px] method-get">GET</span>
                             <span class="truncate">Uji Keamanan Anti-IDOR (403)</span>
                         </button>
-                        <button type="button" onclick="selectRequest('pipeline_forward_valid')" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition">
+                        <button type="button" data-req="pipeline_forward_valid" onclick="selectRequest('pipeline_forward_valid', this)" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition cursor-pointer">
                             <span class="font-mono-code font-bold text-[10px] method-patch">PATCH</span>
                             <span class="truncate">Transisi Tahap Maju (Valid)</span>
                         </button>
-                        <button type="button" onclick="selectRequest('pipeline_backward_invalid')" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition">
+                        <button type="button" data-req="pipeline_backward_invalid" onclick="selectRequest('pipeline_backward_invalid', this)" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition cursor-pointer">
                             <span class="font-mono-code font-bold text-[10px] method-patch">PATCH</span>
                             <span class="truncate">Transisi Mundur Ilegal (422)</span>
                         </button>
-                        <button type="button" onclick="selectRequest('pipeline_add_note')" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition">
+                        <button type="button" data-req="pipeline_add_note" onclick="selectRequest('pipeline_add_note', this)" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition cursor-pointer">
                             <span class="font-mono-code font-bold text-[10px] method-post">POST</span>
                             <span class="truncate">Tambah Catatan Evaluator</span>
                         </button>
@@ -243,19 +252,19 @@
 
                 <!-- Collection 5: Aggregator & External -->
                 <div class="collection-group">
-                    <button type="button" onclick="toggleFolder('folder-aggregator')" class="w-full flex items-center justify-between py-1 text-xs font-semibold text-zinc-300 hover:text-white group">
-                        <span class="flex items-center gap-1.5">
+                    <button type="button" onclick="toggleFolder('folder-aggregator')" class="w-full flex items-center justify-between py-1 text-xs font-semibold text-zinc-300 hover:text-white group cursor-pointer">
+                        <span class="flex items-center gap-1.5 truncate">
                             <span id="folder-aggregator-icon" class="text-zinc-500 text-[10px]">▼</span>
-                            <span>📁 5. Aggregator & Resilience</span>
+                            <span class="truncate">📁 5. Aggregator & Resilience</span>
                         </span>
-                        <span class="text-[10px] text-zinc-500">Eksternal</span>
+                        <span class="text-[10px] text-zinc-500 shrink-0">Eksternal</span>
                     </button>
                     <div id="folder-aggregator" class="space-y-0.5 mt-1 pl-3 border-l border-zinc-800">
-                        <button type="button" onclick="selectRequest('aggregator_summary')" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition">
+                        <button type="button" data-req="aggregator_summary" onclick="selectRequest('aggregator_summary', this)" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition cursor-pointer">
                             <span class="font-mono-code font-bold text-[10px] method-get">GET</span>
                             <span class="truncate">Ringkasan Statistik Eksternal</span>
                         </button>
-                        <button type="button" onclick="selectRequest('aggregator_sync')" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition">
+                        <button type="button" data-req="aggregator_sync" onclick="selectRequest('aggregator_sync', this)" class="req-item w-full text-left px-2 py-1.5 rounded hover:bg-zinc-800/80 text-xs text-zinc-400 hover:text-zinc-100 flex items-center gap-2 group transition cursor-pointer">
                             <span class="font-mono-code font-bold text-[10px] method-post">POST</span>
                             <span class="truncate">Sinkronisasi Lowongan Luar</span>
                         </button>
@@ -266,7 +275,7 @@
 
             <!-- Sidebar Footer: Status -->
             <div class="p-2 border-t border-zinc-800 text-[11px] text-zinc-500 flex items-center justify-between">
-                <span>18 Endpoint Siap Uji</span>
+                <span id="endpointCountLabel">19 Endpoint Siap Uji</span>
                 <span class="text-emerald-400 font-mono-code">REST JSON</span>
             </div>
         </aside>
@@ -287,17 +296,17 @@
                 </div>
 
                 <div class="flex-1 relative">
-                    <input type="text" id="requestUrl" value="/api/jobs" placeholder="https://api.domain.com/v1/resource atau /api/jobs" class="w-full bg-zinc-900 border border-zinc-700 rounded-md py-2 px-3 text-xs font-mono-code text-zinc-100 outline-none focus:border-orange-500">
+                    <input type="text" id="requestUrl" oninput="syncParamsFromUrl()" value="/api/jobs" placeholder="https://api.domain.com/v1/resource atau /api/jobs" class="w-full bg-zinc-900 border border-zinc-700 rounded-md py-2 px-3 text-xs font-mono-code text-zinc-100 outline-none focus:border-orange-500">
                 </div>
 
-                <button type="button" id="btnSendRequest" onclick="sendRequest()" class="px-5 py-2 bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs rounded-md flex items-center gap-1.5 shadow-md shadow-orange-600/30 transition cursor-pointer">
+                <button type="button" id="btnSendRequest" onclick="sendRequest()" class="px-5 py-2 bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs rounded-md flex items-center gap-1.5 shadow-md shadow-orange-600/30 transition cursor-pointer shrink-0">
                     <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
                     <span>Send</span>
                 </button>
 
-                <button type="button" onclick="copyCurl()" id="btnCopyCurl" class="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white text-xs rounded-md border border-zinc-700 flex items-center gap-1 transition cursor-pointer" title="Salin perintah cURL">
+                <button type="button" onclick="copyCurl()" id="btnCopyCurl" class="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white text-xs rounded-md border border-zinc-700 flex items-center gap-1 transition cursor-pointer shrink-0" title="Salin perintah cURL">
                     <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
-                    <span>cURL</span>
+                    <span id="copyCurlLabel">cURL</span>
                 </button>
             </div>
 
@@ -308,19 +317,19 @@
                 <div class="flex flex-col border-b border-zinc-800 bg-[#16161a] overflow-hidden">
                     
                     <!-- Request Subtabs Navigation -->
-                    <div class="h-9 border-b border-zinc-800 px-3 flex items-center gap-4 text-xs font-medium text-zinc-400 shrink-0 bg-[#131316]">
-                        <button type="button" id="subtab-params-btn" onclick="openSubtab('params')" class="h-full px-1 hover:text-zinc-200 transition">Params</button>
-                        <button type="button" id="subtab-auth-btn" onclick="openSubtab('auth')" class="h-full px-1 hover:text-zinc-200 transition">Authorization <span id="authTabDot" class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 ml-1"></span></button>
-                        <button type="button" id="subtab-headers-btn" onclick="openSubtab('headers')" class="h-full px-1 hover:text-zinc-200 transition">Headers</button>
-                        <button type="button" id="subtab-body-btn" onclick="openSubtab('body')" class="h-full px-1 tab-active transition">Body (JSON)</button>
-                        <button type="button" id="subtab-rubric-btn" onclick="openSubtab('rubric')" class="h-full px-1 hover:text-zinc-200 text-orange-400 transition flex items-center gap-1">
+                    <div class="h-9 border-b border-zinc-800 px-3 flex items-center gap-4 text-xs font-medium text-zinc-400 shrink-0 bg-[#131316] overflow-x-auto">
+                        <button type="button" id="subtab-params-btn" onclick="openSubtab('params')" class="h-full px-1 hover:text-zinc-200 transition whitespace-nowrap cursor-pointer">Params</button>
+                        <button type="button" id="subtab-auth-btn" onclick="openSubtab('auth')" class="h-full px-1 hover:text-zinc-200 transition whitespace-nowrap cursor-pointer">Authorization <span id="authTabDot" class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 ml-1"></span></button>
+                        <button type="button" id="subtab-headers-btn" onclick="openSubtab('headers')" class="h-full px-1 hover:text-zinc-200 transition whitespace-nowrap cursor-pointer">Headers</button>
+                        <button type="button" id="subtab-body-btn" onclick="openSubtab('body')" class="h-full px-1 tab-active transition whitespace-nowrap cursor-pointer">Body (JSON)</button>
+                        <button type="button" id="subtab-rubric-btn" onclick="openSubtab('rubric')" class="h-full px-1 hover:text-zinc-200 text-orange-400 transition flex items-center gap-1 whitespace-nowrap cursor-pointer">
                             <span>🎯 Panduan Rubrik UTS</span>
                         </button>
                     </div>
 
                     <!-- Subtab Content 1: Params -->
-                    <div id="subtab-params" class="hidden flex-1 p-3 overflow-y-auto space-y-2">
-                        <div class="text-[11px] text-zinc-400">Query Parameters (Otomatis ditambahkan ke URL query string):</div>
+                    <div id="subtab-params" class="hidden flex-1 flex-col p-3 overflow-y-auto space-y-2">
+                        <div class="text-[11px] text-zinc-400">Query Parameters (Otomatis disinkronkan dengan URL query string):</div>
                         <div class="border border-zinc-800 rounded-md overflow-hidden text-xs">
                             <table class="w-full text-left font-mono-code">
                                 <thead class="bg-zinc-900 text-zinc-400 text-[11px] border-b border-zinc-800">
@@ -333,13 +342,13 @@
                                 </thead>
                                 <tbody class="divide-y divide-zinc-800/60 text-zinc-300">
                                     <tr>
-                                        <td class="p-2 text-center"><input type="checkbox" checked onchange="toggleParam('verified_only', 'true', this.checked)"></td>
+                                        <td class="p-2 text-center"><input type="checkbox" id="param-check-verified_only" data-param-key="verified_only" onchange="toggleParam('verified_only', 'true', this.checked)" class="cursor-pointer"></td>
                                         <td class="p-2 text-sky-400">verified_only</td>
                                         <td class="p-2 text-amber-300">true</td>
                                         <td class="p-2 text-zinc-400 font-sans text-[11px]">Filter hanya lowongan dengan status verified_official</td>
                                     </tr>
                                     <tr>
-                                        <td class="p-2 text-center"><input type="checkbox" onchange="toggleParam('limit', '10', this.checked)"></td>
+                                        <td class="p-2 text-center"><input type="checkbox" id="param-check-limit" data-param-key="limit" onchange="toggleParam('limit', '10', this.checked)" class="cursor-pointer"></td>
                                         <td class="p-2 text-sky-400">limit</td>
                                         <td class="p-2 text-amber-300">10</td>
                                         <td class="p-2 text-zinc-400 font-sans text-[11px]">Batasan jumlah data per halaman</td>
@@ -350,14 +359,14 @@
                     </div>
 
                     <!-- Subtab Content 2: Authorization -->
-                    <div id="subtab-auth" class="hidden flex-1 p-4 overflow-y-auto space-y-3">
+                    <div id="subtab-auth" class="hidden flex-1 flex-col p-4 overflow-y-auto space-y-3">
                         <div class="flex items-center justify-between">
                             <div class="text-xs font-semibold text-zinc-300">Tipe Otorisasi: <span class="text-orange-400">Bearer Token (JWT)</span></div>
-                            <span class="text-[11px] text-zinc-500">Token otomatis diperbarui saat memilih akun preset di atas</span>
+                            <span class="text-[11px] text-zinc-500">Token otomatis diperbarui saat memilih akun preset atau menempelkan token manual</span>
                         </div>
                         <div class="space-y-1">
-                            <label class="block text-xs text-zinc-400">Token Bearer:</label>
-                            <input type="text" id="inputBearerToken" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-xs font-mono-code text-zinc-200 outline-none focus:border-orange-500">
+                            <label for="inputBearerToken" class="block text-xs text-zinc-400">Token Bearer:</label>
+                            <input type="text" id="inputBearerToken" oninput="handleManualTokenInput(this.value)" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full bg-zinc-900 border border-zinc-700 rounded p-2 text-xs font-mono-code text-zinc-200 outline-none focus:border-orange-500">
                         </div>
                         <div class="p-3 rounded-lg bg-zinc-900/80 border border-zinc-800 text-xs text-zinc-400 space-y-1">
                             <div class="font-medium text-zinc-300">💡 Cara Kerja Token di JobHarbour:</div>
@@ -366,7 +375,7 @@
                     </div>
 
                     <!-- Subtab Content 3: Headers -->
-                    <div id="subtab-headers" class="hidden flex-1 p-3 overflow-y-auto space-y-2">
+                    <div id="subtab-headers" class="hidden flex-1 flex-col p-3 overflow-y-auto space-y-2">
                         <div class="border border-zinc-800 rounded-md overflow-hidden text-xs">
                             <table class="w-full text-left font-mono-code">
                                 <thead class="bg-zinc-900 text-zinc-400 text-[11px] border-b border-zinc-800">
@@ -399,19 +408,23 @@
                             <span class="text-[11px] text-zinc-400">Raw JSON Payload</span>
                             <div class="flex items-center gap-2">
                                 <span id="bodyFormatStatus" class="text-[11px] text-zinc-500">JSON OK</span>
-                                <button type="button" onclick="beautifyJson()" class="text-[11px] text-orange-400 hover:text-orange-300 transition">Format / Rapikan</button>
+                                <button type="button" onclick="beautifyJson()" class="text-[11px] text-orange-400 hover:text-orange-300 transition cursor-pointer">Format / Rapikan</button>
                             </div>
                         </div>
                         <textarea id="requestBodyInput" spellcheck="false" class="flex-1 w-full bg-[#111114] border border-zinc-800 rounded p-2 text-xs font-mono-code text-zinc-200 outline-none focus:border-orange-500/80 resize-none" placeholder="{}"></textarea>
                     </div>
 
                     <!-- Subtab Content 5: Rubrik Penilaian UTS Info Box -->
-                    <div id="subtab-rubric" class="hidden flex-1 p-4 overflow-y-auto space-y-3">
-                        <div class="flex items-center justify-between">
+                    <div id="subtab-rubric" class="hidden flex-1 flex-col p-4 overflow-y-auto space-y-3">
+                        <div class="flex items-center justify-between flex-wrap gap-2">
                             <span id="rubricModuleTag" class="text-xs font-bold px-2.5 py-0.5 rounded bg-orange-500/20 text-orange-400 border border-orange-500/30">
                                 Modul 2: Job Catalog Service
                             </span>
                             <span class="text-xs text-zinc-400">Owner: <strong id="rubricOwner" class="text-white">M. Fahren Andrean Rangkuti</strong></span>
+                        </div>
+                        <div id="rubricRoleHintBox" class="hidden p-2.5 rounded-md bg-zinc-900 border border-zinc-800 text-xs items-center justify-between gap-2">
+                            <span class="text-zinc-300">Akun yang disarankan: <code id="rubricRoleEmail" class="text-orange-400 font-mono-code"></code></span>
+                            <span id="rubricRoleStatusBadge" class="text-[11px] px-2 py-0.5 rounded"></span>
                         </div>
                         <div class="space-y-1">
                             <h3 id="rubricTitle" class="text-sm font-bold text-white">Search Priority Boost & Tiered Trust Policy</h3>
@@ -453,7 +466,7 @@
                                 <span id="env-data">data</span> •
                                 <span id="env-meta">meta</span>
                             </div>
-                            <button type="button" onclick="copyResponse()" id="btnCopyResponse" class="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white text-xs border border-zinc-700 transition" title="Salin seluruh isi respon">
+                            <button type="button" onclick="copyResponse()" id="btnCopyResponse" class="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white text-xs border border-zinc-700 transition cursor-pointer" title="Salin seluruh isi respon">
                                 Copy Response
                             </button>
                         </div>
@@ -476,6 +489,13 @@ Pilih salah satu request dari menu kiri atau klik tombol "Send" di atas untuk me
 
     <!-- Core Interactive Client Script -->
     <script>
+        const PRESET_ACCOUNTS = {
+            'budi@jobharbour.id': { password: 'password123', label: 'Budi Santoso', role: 'applicant' },
+            'recruiter@jobharbour.id': { password: 'password123', label: 'PT Solusi Teknologi', role: 'recruiter' },
+            'recruiter.baru@jobharbour.id': { password: 'password123', label: 'Recruiter Belum Verif', role: 'recruiter' },
+            'admin@jobharbour.id': { password: 'password123', label: 'Admin Evaluator', role: 'admin' }
+        };
+
         // Endpoint Presets Data for the 4 Microservices + Aggregator
         const ENDPOINTS = {
             'catalog_list_boost': {
@@ -826,6 +846,8 @@ Pilih salah satu request dari menu kiri atau klik tombol "Send" di atas untuk me
         let currentActiveReqKey = 'catalog_list_boost';
 
         window.addEventListener('DOMContentLoaded', () => {
+            initEnvironmentLabel();
+            initEndpointCounter();
             updateRoleUI();
             selectRequest('catalog_list_boost');
 
@@ -838,7 +860,32 @@ Pilih salah satu request dari menu kiri atau klik tombol "Send" di atas untuk me
             });
         });
 
-        function updateRoleUI() {
+        function initEnvironmentLabel() {
+            const envLabel = document.getElementById('envLabel');
+            const envDot = document.getElementById('envDot');
+            if (!envLabel) return;
+
+            const host = window.location.hostname;
+            if (host.includes('ddev')) {
+                envLabel.textContent = 'DDEV Local';
+                if (envDot) envDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+            } else if (host === 'localhost' || host === '127.0.0.1') {
+                envLabel.textContent = 'Localhost';
+                if (envDot) envDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+            } else if (host) {
+                envLabel.textContent = host;
+                if (envDot) envDot.className = 'w-1.5 h-1.5 rounded-full bg-sky-400';
+            }
+        }
+
+        function initEndpointCounter() {
+            const label = document.getElementById('endpointCountLabel');
+            if (label) {
+                label.textContent = `${Object.keys(ENDPOINTS).length} Endpoint Siap Uji`;
+            }
+        }
+
+        function updateRoleUI(skipInputSync = false) {
             const roleDot = document.getElementById('roleDot');
             const roleText = document.getElementById('roleText');
             const authInput = document.getElementById('inputBearerToken');
@@ -847,27 +894,50 @@ Pilih salah satu request dari menu kiri atau klik tombol "Send" di atas untuk me
 
             if (currentToken) {
                 roleDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
-                const role = currentUser?.role || 'user';
-                const name = currentUser?.name || currentUser?.email || 'User';
-                roleText.textContent = `${name} (${role})`;
-                roleText.className = 'text-emerald-300 font-mono-code text-[11px]';
-                if (authInput) authInput.value = currentToken;
-                if (authPreview) authPreview.textContent = `Bearer ${currentToken.substring(0, 24)}...`;
+                if (currentUser) {
+                    const role = currentUser.role || 'user';
+                    const name = currentUser.name || currentUser.email || 'User';
+                    roleText.textContent = `${name} (${role})`;
+                } else {
+                    roleText.textContent = 'Token Manual';
+                }
+                roleText.className = 'text-emerald-300 font-mono-code text-[11px] max-w-[160px] truncate';
+                if (authInput && !skipInputSync) authInput.value = currentToken;
+                if (authPreview) authPreview.textContent = `Bearer ${currentToken.substring(0, 24)}${currentToken.length > 24 ? '...' : ''}`;
                 if (authDot) authDot.className = 'inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 ml-1';
             } else {
                 roleDot.className = 'w-2 h-2 rounded-full bg-zinc-600';
                 roleText.textContent = 'Anonim';
-                roleText.className = 'text-zinc-500 font-mono-code text-[11px]';
-                if (authInput) authInput.value = '';
+                roleText.className = 'text-zinc-500 font-mono-code text-[11px] max-w-[160px] truncate';
+                if (authInput && !skipInputSync) authInput.value = '';
                 if (authPreview) authPreview.textContent = '(Tidak ada token aktif)';
                 if (authDot) authDot.className = 'inline-block w-1.5 h-1.5 rounded-full bg-zinc-600 ml-1';
             }
+
+            updateRoleRecommendation();
         }
 
-        async function loginPreset(email, password, label, roleHint) {
-            const btn = event?.currentTarget;
-            const originalText = btn ? btn.innerText : '';
-            if (btn) btn.innerText = 'Login...';
+        function handleManualTokenInput(rawValue) {
+            const cleaned = rawValue.trim().replace(/^Bearer\s+/i, '');
+            currentToken = cleaned;
+            currentUser = null;
+
+            if (cleaned) {
+                localStorage.setItem('jh_token', cleaned);
+            } else {
+                localStorage.removeItem('jh_token');
+            }
+            localStorage.removeItem('jh_user');
+
+            updateRoleUI(true);
+        }
+
+        async function loginPreset(email, password, label, roleHint, btnEl = null) {
+            const originalText = btnEl ? btnEl.textContent : '';
+            if (btnEl) {
+                btnEl.disabled = true;
+                btnEl.textContent = 'Login...';
+            }
 
             try {
                 const res = await fetch('/api/auth/login', {
@@ -890,8 +960,19 @@ Pilih salah satu request dari menu kiri atau klik tombol "Send" di atas untuk me
             } catch (err) {
                 showToast(`Koneksi gagal: ${err.message}`, 'error');
             } finally {
-                if (btn) btn.innerText = originalText;
+                if (btnEl) {
+                    btnEl.disabled = false;
+                    btnEl.textContent = originalText;
+                }
             }
+        }
+
+        function loginRecommendedRole(btnEl) {
+            const req = ENDPOINTS[currentActiveReqKey];
+            if (!req || !req.role) return;
+            const preset = PRESET_ACCOUNTS[req.role];
+            if (!preset) return;
+            loginPreset(req.role, preset.password, preset.label, preset.role, btnEl);
         }
 
         function clearToken() {
@@ -903,7 +984,7 @@ Pilih salah satu request dari menu kiri atau klik tombol "Send" di atas untuk me
             showToast('Token dihapus. Mode anonim aktif.', 'info');
         }
 
-        function selectRequest(key) {
+        function selectRequest(key, el = null) {
             const req = ENDPOINTS[key];
             if (!req) return;
             currentActiveReqKey = key;
@@ -921,6 +1002,14 @@ Pilih salah satu request dari menu kiri atau klik tombol "Send" di atas untuk me
 
             document.getElementById('requestUrl').value = req.url;
             document.getElementById('requestBodyInput').value = req.body || '';
+            document.getElementById('bodyFormatStatus').textContent = req.body ? 'JSON OK' : '-';
+            document.getElementById('bodyFormatStatus').className = 'text-[11px] text-zinc-500';
+
+            // Sync Params checkboxes with selected URL
+            syncParamsFromUrl();
+
+            // Update role recommendation bar & rubric role hint
+            updateRoleRecommendation();
 
             // Update Rubric tab
             document.getElementById('rubricModuleTag').textContent = req.module;
@@ -943,9 +1032,67 @@ Pilih salah satu request dari menu kiri atau klik tombol "Send" di atas untuk me
                 openSubtab('body');
             }
 
-            // Highlight sidebar item
-            document.querySelectorAll('.req-item').forEach(el => el.classList.remove('bg-zinc-800', 'text-white'));
-            event?.currentTarget?.classList?.add('bg-zinc-800', 'text-white');
+            // Highlight sidebar item safely without relying on global event
+            const targetEl = el || document.querySelector(`.req-item[data-req="${key}"]`);
+            document.querySelectorAll('.req-item').forEach(item => item.classList.remove('bg-zinc-800', 'text-white'));
+            if (targetEl) {
+                targetEl.classList.add('bg-zinc-800', 'text-white');
+            }
+        }
+
+        function updateRoleRecommendation() {
+            const req = ENDPOINTS[currentActiveReqKey];
+            const bar = document.getElementById('roleRecommendationBar');
+            const barText = document.getElementById('roleRecommendationText');
+            const rubricHintBox = document.getElementById('rubricRoleHintBox');
+            const rubricRoleEmail = document.getElementById('rubricRoleEmail');
+            const rubricRoleStatusBadge = document.getElementById('rubricRoleStatusBadge');
+
+            if (!req || !req.role) {
+                bar?.classList.add('hidden');
+                bar?.classList.remove('flex');
+                rubricHintBox?.classList.add('hidden');
+                rubricHintBox?.classList.remove('flex');
+                return;
+            }
+
+            const isMatched = currentToken && currentUser?.email === req.role;
+
+            if (rubricHintBox && rubricRoleEmail && rubricRoleStatusBadge) {
+                rubricHintBox.classList.remove('hidden');
+                rubricHintBox.classList.add('flex');
+                rubricRoleEmail.textContent = req.role;
+                if (isMatched) {
+                    rubricRoleStatusBadge.textContent = '✓ Sesi Aktif Cocok';
+                    rubricRoleStatusBadge.className = 'text-[11px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+                } else {
+                    rubricRoleStatusBadge.textContent = 'Perlu Ganti Akun';
+                    rubricRoleStatusBadge.className = 'text-[11px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30';
+                }
+            }
+
+            if (bar && barText) {
+                if (isMatched) {
+                    bar.classList.add('hidden');
+                    bar.classList.remove('flex');
+                } else {
+                    barText.textContent = `Disarankan login sebagai: ${req.role}`;
+                    bar.classList.remove('hidden');
+                    bar.classList.add('flex');
+                }
+            }
+        }
+
+        function syncParamsFromUrl() {
+            const urlVal = document.getElementById('requestUrl').value.trim();
+            const qIndex = urlVal.indexOf('?');
+            const qs = qIndex >= 0 ? urlVal.slice(qIndex + 1) : '';
+            const params = new URLSearchParams(qs);
+
+            document.querySelectorAll('[data-param-key]').forEach(checkbox => {
+                const key = checkbox.getAttribute('data-param-key');
+                checkbox.checked = params.has(key);
+            });
         }
 
         function getMethodColorClass(method) {
@@ -1020,8 +1167,10 @@ Pilih salah satu request dari menu kiri atau klik tombol "Send" di atas untuk me
 
         function toggleParam(key, val, isActive) {
             const urlInput = document.getElementById('requestUrl');
-            let [base, qs] = urlInput.value.split('?');
-            const params = new URLSearchParams(qs || '');
+            const qIndex = urlInput.value.indexOf('?');
+            const base = qIndex >= 0 ? urlInput.value.slice(0, qIndex) : urlInput.value;
+            const qs = qIndex >= 0 ? urlInput.value.slice(qIndex + 1) : '';
+            const params = new URLSearchParams(qs);
 
             if (isActive) {
                 params.set(key, val);
@@ -1069,7 +1218,7 @@ Pilih salah satu request dari menu kiri atau klik tombol "Send" di atas untuk me
 
             const customAuth = document.getElementById('inputBearerToken').value.trim();
             if (customAuth) {
-                headers['Authorization'] = customAuth.startsWith('Bearer ') ? customAuth : `Bearer ${customAuth}`;
+                headers['Authorization'] = /^Bearer\s+/i.test(customAuth) ? customAuth : `Bearer ${customAuth}`;
             } else if (currentToken) {
                 headers['Authorization'] = `Bearer ${currentToken}`;
             }
@@ -1155,10 +1304,10 @@ Pilih salah satu request dari menu kiri atau klik tombol "Send" di atas untuk me
             if (!el) return;
             if (ok) {
                 el.className = 'text-emerald-400 font-bold';
-                el.innerHTML = `✓ ${id.replace('env-', '')}`;
+                el.textContent = `✓ ${id.replace('env-', '')}`;
             } else {
                 el.className = 'text-zinc-600 line-through';
-                el.innerHTML = `✗ ${id.replace('env-', '')}`;
+                el.textContent = `✗ ${id.replace('env-', '')}`;
             }
         }
 
@@ -1167,7 +1316,7 @@ Pilih salah satu request dari menu kiri atau klik tombol "Send" di atas untuk me
                 const el = document.getElementById(id);
                 if (el) {
                     el.className = 'text-zinc-600';
-                    el.innerHTML = id.replace('env-', '');
+                    el.textContent = id.replace('env-', '');
                 }
             });
         }
@@ -1206,11 +1355,11 @@ Pilih salah satu request dari menu kiri atau klik tombol "Send" di atas untuk me
             const viewer = document.getElementById('responseBodyViewer');
             const btn = document.getElementById('btnCopyResponse');
             navigator.clipboard.writeText(viewer.innerText).then(() => {
-                const old = btn.innerText;
-                btn.innerText = 'Copied!';
+                const old = btn.textContent;
+                btn.textContent = 'Copied!';
                 btn.classList.add('text-emerald-400');
                 setTimeout(() => {
-                    btn.innerText = old;
+                    btn.textContent = old;
                     btn.classList.remove('text-emerald-400');
                 }, 1500);
             });
@@ -1218,15 +1367,20 @@ Pilih salah satu request dari menu kiri atau klik tombol "Send" di atas untuk me
 
         function copyCurl() {
             const method = document.getElementById('requestMethod').value;
-            const url = window.location.origin + document.getElementById('requestUrl').value.trim();
+            const rawUrl = document.getElementById('requestUrl').value.trim();
+            const url = /^https?:\/\//i.test(rawUrl)
+                ? rawUrl
+                : window.location.origin + (rawUrl.startsWith('/') ? rawUrl : '/' + rawUrl);
             const body = document.getElementById('requestBodyInput').value.trim();
             const btn = document.getElementById('btnCopyCurl');
+            const label = document.getElementById('copyCurlLabel');
 
             let curl = `curl --location --request ${method} '${url}' \\\n  --header 'Accept: application/json'`;
 
             const customAuth = document.getElementById('inputBearerToken').value.trim();
-            if (customAuth) {
-                const token = customAuth.startsWith('Bearer ') ? customAuth : `Bearer ${customAuth}`;
+            const activeToken = customAuth || currentToken;
+            if (activeToken) {
+                const token = /^Bearer\s+/i.test(activeToken) ? activeToken : `Bearer ${activeToken}`;
                 curl += ` \\\n  --header 'Authorization: ${token}'`;
             }
 
@@ -1235,13 +1389,15 @@ Pilih salah satu request dari menu kiri atau klik tombol "Send" di atas untuk me
             }
 
             navigator.clipboard.writeText(curl).then(() => {
-                const old = btn.innerText;
-                btn.innerText = 'cURL Copied!';
-                btn.classList.add('text-emerald-400');
-                setTimeout(() => {
-                    btn.innerText = old;
-                    btn.classList.remove('text-emerald-400');
-                }, 1500);
+                if (label) {
+                    const old = label.textContent;
+                    label.textContent = 'Copied!';
+                    btn.classList.add('text-emerald-400');
+                    setTimeout(() => {
+                        label.textContent = old;
+                        btn.classList.remove('text-emerald-400');
+                    }, 1500);
+                }
             });
         }
 
