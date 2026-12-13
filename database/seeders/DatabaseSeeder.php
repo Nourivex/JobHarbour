@@ -578,5 +578,8 @@ class DatabaseSeeder extends Seeder
                 ],
             ]
         );
+
+        // Data demo lengkap (profil, CV, perusahaan, percakapan) untuk akun di halaman masuk
+        $this->call(DemoShowcaseSeeder::class);
     }
 }

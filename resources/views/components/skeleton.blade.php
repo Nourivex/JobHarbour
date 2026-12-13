@@ -4,7 +4,7 @@
 ])
 
 @if($type === 'card')
-    <div {{ $attributes->merge(['class' => 'bg-white rounded-[14px] border border-[#E2E7ED] p-6 space-y-4 animate-skeleton']) }}>
+    <div {{ $attributes->merge(['class' => 'bg-white rounded-[.875rem] border border-[#E2E7ED] p-6 space-y-4 animate-skeleton']) }}>
         <div class="flex items-center gap-4">
             <div class="w-12 h-12 rounded-xl bg-[#E2E7ED]"></div>
             <div class="flex-1 space-y-2">

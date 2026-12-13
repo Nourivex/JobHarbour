@@ -1,16 +1,17 @@
 <!DOCTYPE html>
-<html lang="id" class="h-full bg-[#F4F6F8]">
+@php $portal = $portal ?? false; $onJobs = request()->is('catalog*', 'jobs/*', 'apply*'); @endphp
+<html lang="id" class="h-full {{ $portal ? '' : 'bg-[#F4F6F8]' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <meta name="description" content="JobHarbour - Platform Rekrutmen Terintegrasi Berbasis Microservice dengan Mesin Pemadanan Keahlian Otomatis.">
+    <meta name="description" content="JobHarbour - Platform rekrutmen dengan pencocokan keahlian otomatis.">
     <title>{{ $title ?? 'JobHarbour - Pelabuhan Talenta & Karier Profesional' }}</title>
 
-    <!-- Google Fonts: Bricolage Grotesque (700, 800) & Inter (400, 500, 600, 700) -->
+    <!-- Google Fonts: Bricolage Grotesque & Inter (situs), Plus Jakarta Sans (portal pelamar) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <!-- Favicon: logo perahu layar JobHarbour -->
     <link rel="icon" href="/images/favicon-jobharbour.ico" sizes="any">
@@ -22,29 +23,72 @@
     <!-- Terapkan mode malam sebelum halaman dirender supaya tidak berkedip -->
     <script>try { var t = localStorage.getItem('jh_theme'); if (t === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}</script>
 
+    <!-- Menu sesuai peran (tamu, pelamar, recruiter) dipasang sebelum tampil, supaya navbar tidak berkedip
+         setiap pindah halaman. app.js tetap menjalankan logika yang sama setelah sesi diperiksa. -->
+    <script>
+        window.__jhPaintSession = function (root) {
+            try {
+                var u = JSON.parse(localStorage.getItem('jh_user') || 'null');
+                var on = !!(u && localStorage.getItem('jh_token'));
+                var role = on ? u.role : null;
+                document.documentElement.setAttribute('data-jh-role', role || 'guest');
+                var show = function (sel, yes) { root.querySelectorAll(sel).forEach(function (el) { el.style.display = yes ? '' : 'none'; }); };
+                show('[data-jh-guest-only]', !on);
+                show('[data-jh-auth-only]', on);
+                show('[data-jh-role-applicant]', role === 'applicant');
+                show('[data-jh-not-applicant]', role !== 'applicant');
+                show('[data-jh-role-recruiter]', role === 'recruiter' || role === 'admin');
+                if (!on) return;
+                var names = { applicant: 'Pelamar Kerja', recruiter: 'Recruiter', admin: 'Administrator' };
+                var initials = String(u.name || '').trim().split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join('').toUpperCase();
+                root.querySelectorAll('[data-jh-user-name]').forEach(function (el) { el.textContent = u.name || ''; });
+                root.querySelectorAll('[data-jh-user-role]').forEach(function (el) { el.textContent = names[role] || role || ''; });
+                root.querySelectorAll('[data-jh-user-initials]').forEach(function (el) { el.textContent = initials || '?'; });
+            } catch (e) { /* sesi tidak terbaca: app.js yang menangani */ }
+        };
+    </script>
+
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
+
+    <!-- Pindah halaman yang halus: navbar tetap, isi memudar singkat (browser yang belum mendukung pindah biasa) -->
+    <style>@view-transition { navigation: auto; }</style>
+
+    <!-- Halaman pelamar dimuat lebih dulu saat kursor berhenti di tautan atau jari menyentuhnya.
+         Hanya kerangka halaman (tanpa data API), dan hanya rute tampilan yang tidak mengubah apa pun. -->
+    <script type="speculationrules">
+    {
+        "prefetch": [{
+            "where": { "and": [
+                { "href_matches": ["/catalog", "/catalog?*", "/jobs/*", "/my-dock", "/my-dock?*", "/profile", "/profile/*", "/apply?*"] },
+                { "not": { "selector_matches": "[data-no-prefetch], [target=_blank], [data-jh-logout]" } }
+            ] },
+            "eagerness": "moderate"
+        }]
+    }
+    </script>
 </head>
-<body class="min-h-full flex flex-col text-[#0B1B2B] bg-[#F4F6F8] selection:bg-[#FFF3EA] selection:text-[#8A2E05]">
+<body class="min-h-full flex flex-col {{ $portal ? 'ap' : 'text-[#0B1B2B] bg-[#F4F6F8] selection:bg-[#FFF3EA] selection:text-[#8A2E05]' }}">
 
     <!-- Navbar: transparan di atas hero beranda, navy di halaman lain dan saat di-scroll -->
     @php $heroNav = $heroNav ?? false; @endphp
     <header id="site-nav" data-hero-nav="{{ $heroNav ? '1' : '0' }}" class="site-nav {{ $heroNav ? 'fixed is-hero' : 'sticky is-solid' }} top-0 inset-x-0 z-40 text-white">
         <div id="jh-announcement"></div>
-        <div class="max-w-[1240px] mx-auto px-4 sm:px-8 h-[72px] flex items-center gap-3 sm:gap-6">
+        <div class="max-w-[77.5rem] mx-auto px-4 sm:px-8 {{ $portal ? 'h-16' : 'h-[4.5rem]' }} flex items-center gap-3 sm:gap-6">
 
             <!-- Brand -->
             <a href="/" class="flex items-center gap-2.5 shrink-0 group" aria-label="JobHarbour, ke beranda">
                 <img src="/images/logo-jobharbour.webp" width="256" height="239" alt="" class="w-9 h-auto transition-transform duration-300 group-hover:-rotate-6" aria-hidden="true">
-                <span class="font-heading font-extrabold text-[20px] sm:text-[22px] tracking-tight">JobHarbour</span>
+                <span class="font-heading font-extrabold text-[1.25rem] sm:text-[1.375rem] tracking-tight">JobHarbour</span>
             </a>
 
             <!-- Navigasi utama (desktop) -->
             <nav class="hidden lg:flex items-center gap-1 mx-auto" aria-label="Navigasi utama">
-                <a href="/catalog" class="nav-link" @if (request()->is('catalog*')) aria-current="page" @endif>Lowongan</a>
-                <a href="/my-dock" data-jh-role-applicant style="display:none;" class="nav-link" @if (request()->is('my-dock*')) aria-current="page" @endif>Lamaran Saya</a>
+                <a href="/catalog" class="nav-link" @if ($onJobs) aria-current="page" @endif>Lowongan</a>
+                <a href="/my-dock" data-jh-role-applicant style="display:none;" class="nav-link" @if (request()->is('my-dock*')) aria-current="page" @endif>Lamaran</a>
+                <a href="/profile" data-jh-role-applicant style="display:none;" class="nav-link" @if (request()->is('profile*')) aria-current="page" @endif>Profil</a>
                 <a href="/recruiter" data-jh-role-recruiter style="display:none;" class="nav-link" @if (request()->is('recruiter*')) aria-current="page" @endif>Rekrutmen</a>
-                <a href="/#cara-kerja" class="nav-link">Cara Kerja</a>
+                <a href="/#cara-kerja" data-jh-guest-only class="nav-link">Cara Kerja</a>
                 <a href="/login?tab=register" data-jh-guest-only class="nav-link">Untuk Recruiter</a>
                 <!-- API Docs dipindahkan ke footer bawah -->
             </nav>
@@ -79,7 +123,7 @@
                     >
                         <span class="flex-col text-left pr-1 hidden sm:flex">
                             <span data-jh-user-name class="text-xs font-bold text-white leading-tight">Nama</span>
-                            <span data-jh-user-role class="text-[10px] text-white/70">Role</span>
+                            <span data-jh-user-role class="text-[.625rem] text-white/70">Role</span>
                         </span>
                         <span class="w-8 h-8 rounded-full bg-[#F26A1B] text-[#2A1205] flex items-center justify-center font-bold text-xs uppercase" data-jh-user-initials>JH</span>
                         <x-icon name="chevron-down" class="w-3.5 h-3.5 text-white/70 mr-1.5 hidden sm:block" />
@@ -94,7 +138,7 @@
                         <div class="px-4 py-2.5 border-b border-[#E2E7ED]">
                             <p data-jh-user-name class="text-sm font-bold text-[#0B1B2B] truncate">-</p>
                             <p data-jh-user-email class="text-xs text-[#627080] truncate">-</p>
-                            <span data-jh-user-role class="inline-block mt-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#F4F6F8] text-[#3D4B5C]">-</span>
+                            <span data-jh-user-role class="inline-block mt-1 text-[.625rem] font-semibold px-2 py-0.5 rounded-full bg-[#F4F6F8] text-[#3D4B5C]">-</span>
                         </div>
 
                         <div class="py-1">
@@ -115,6 +159,16 @@
                             >
                                 <x-icon name="anchor" class="w-4 h-4 text-[#627080]" />
                                 <span>Lamaran Saya</span>
+                            </a>
+
+                            <a
+                                href="/profile#akun"
+                                data-jh-role-applicant
+                                class="flex items-center gap-2.5 px-4 py-2 text-sm text-[#3D4B5C] hover:bg-[#F4F6F8] hover:text-[#0B1B2B] transition-colors"
+                                role="menuitem"
+                            >
+                                <x-icon name="settings" class="w-4 h-4 text-[#627080]" />
+                                <span>Pengaturan Akun</span>
                             </a>
 
                             <a
@@ -145,6 +199,7 @@
 
         </div>
     </header>
+    <script>window.__jhPaintSession && window.__jhPaintSession(document.getElementById('site-nav'));</script>
 
     <!-- Konten Halaman -->
     <main id="main-content" class="flex-1 pb-20 lg:pb-12">
@@ -152,9 +207,10 @@
     </main>
 
     <!-- Navigasi Bawah (Khusus Mobile < 1024px) -->
-    <nav class="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E2E7ED] px-2 py-1.5 flex items-center justify-around">
+    <nav class="ap-bnav lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0B1622]/95 backdrop-blur-md border-t border-[#E2E7ED] dark:border-[#22364A] px-2 py-1.5 flex items-center justify-around" aria-label="Navigasi utama">
         <a
             href="/"
+            data-jh-not-applicant
             class="flex flex-col items-center gap-1 py-1 px-3 text-xs font-semibold rounded-lg transition-colors {{ request()->is('/') ? 'text-[#C8460B]' : 'text-[#627080] hover:text-[#0B1B2B]' }}"
         >
             <x-icon name="anchor" class="w-5 h-5" />
@@ -163,7 +219,8 @@
 
         <a
             href="/catalog"
-            class="flex flex-col items-center gap-1 py-1 px-3 text-xs font-semibold rounded-lg transition-colors {{ request()->is('catalog*') ? 'text-[#C8460B]' : 'text-[#627080] hover:text-[#0B1B2B]' }}"
+            @if ($onJobs) aria-current="page" @endif
+            class="flex flex-col items-center gap-1 py-1 px-3 text-xs font-semibold rounded-lg transition-colors {{ $onJobs ? 'text-[#C8460B]' : 'text-[#627080] hover:text-[#0B1B2B] dark:text-[#9FB0C1]' }}"
         >
             <x-icon name="briefcase" class="w-5 h-5" />
             <span>Lowongan</span>
@@ -173,7 +230,8 @@
         <a
             href="/my-dock"
             data-jh-role-applicant
-            class="flex flex-col items-center gap-1 py-1 px-3 text-xs font-semibold rounded-lg transition-colors {{ request()->is('my-dock*') ? 'text-[#C8460B]' : 'text-[#627080] hover:text-[#0B1B2B]' }}"
+            @if (request()->is('my-dock*')) aria-current="page" @endif
+            class="flex flex-col items-center gap-1 py-1 px-3 text-xs font-semibold rounded-lg transition-colors {{ request()->is('my-dock*') ? 'text-[#C8460B]' : 'text-[#627080] hover:text-[#0B1B2B] dark:text-[#9FB0C1]' }}"
         >
             <x-icon name="file-text" class="w-5 h-5" />
             <span>Lamaran</span>
@@ -195,7 +253,8 @@
             href="/profile"
             data-jh-auth-only
             style="display:none;"
-            class="flex flex-col items-center gap-1 py-1 px-3 text-xs font-semibold rounded-lg transition-colors {{ request()->is('profile*') ? 'text-[#C8460B]' : 'text-[#627080] hover:text-[#0B1B2B]' }}"
+            @if (request()->is('profile*')) aria-current="page" @endif
+            class="flex flex-col items-center gap-1 py-1 px-3 text-xs font-semibold rounded-lg transition-colors {{ request()->is('profile*') ? 'text-[#C8460B]' : 'text-[#627080] hover:text-[#0B1B2B] dark:text-[#9FB0C1]' }}"
         >
             <x-icon name="user" class="w-5 h-5" />
             <span>Profil</span>
@@ -211,10 +270,20 @@
             <span>Masuk</span>
         </a>
     </nav>
+    <script>window.__jhPaintSession && window.__jhPaintSession(document.querySelector(".ap-bnav"));</script>
 
+    @if ($portal)
+    <!-- Footer ringkas portal pelamar -->
+    <footer class="mt-auto border-t border-[var(--ap-line)] pb-24 lg:pb-0">
+        <div class="max-w-[73.75rem] mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row gap-2 sm:items-center justify-between text-[.8125rem] text-[var(--ap-ink-2)]">
+            <p>JobHarbour, Kelompok 4 Pemrograman Web Service, Universitas Harkat Negeri.</p>
+            <p class="flex gap-4 shrink-0 whitespace-nowrap"><a href="/#cara-kerja" class="hover:text-[var(--ap-ink)]">Cara kerja skor</a><a href="/docs" target="_blank" rel="noopener" class="hover:text-[var(--ap-ink)]">Dokumentasi API</a></p>
+        </div>
+    </footer>
+    @else
     <!-- Footer Bersama -->
     <footer class="bg-[#0C2238] text-white border-t border-[#133150] pt-12 pb-24 lg:pb-12 mt-auto">
-        <div class="max-w-[1360px] mx-auto px-4 sm:px-6">
+        <div class="max-w-[85rem] mx-auto px-4 sm:px-6">
             <div class="grid grid-cols-1 md:grid-cols-4 gap-8 pb-10 border-b border-[#2B4A6B]">
                 
                 <!-- Identitas Brand -->
@@ -224,7 +293,7 @@
                         <span class="font-heading font-extrabold text-xl tracking-tight">JobHarbour</span>
                     </div>
                     <p class="text-sm text-[#C5CFDA] max-w-md leading-relaxed">
-                        Platform rekrutmen terintegrasi berbasis microservice dengan mesin pemadanan keahlian otomatis (Weighted Jaccard Similarity). Menghubungkan talenta siap kerja dengan peluang profesional secara transparan.
+                        Platform rekrutmen dengan pencocokan keahlian otomatis (Weighted Jaccard Similarity). Menghubungkan talenta siap kerja dengan peluang profesional secara transparan.
                     </p>
                     <div class="text-xs text-[#8CC8F2] pt-1">
                         Universitas Harkat Negeri - Tegal, Jawa Tengah
@@ -238,7 +307,7 @@
                         <li><a href="/catalog" class="hover:text-white transition-colors">Katalog Lowongan</a></li>
                         <li><a href="/my-dock" class="hover:text-white transition-colors">Lamaran Saya</a></li>
                         <li><a href="/recruiter" class="hover:text-white transition-colors">Papan Rekruter</a></li>
-                        <li><a href="/profile" class="hover:text-white transition-colors">Kalibrasi Keahlian</a></li>
+                        <li><a href="/profile" class="hover:text-white transition-colors">Profil Pelamar</a></li>
                     </ul>
                 </div>
 
@@ -261,6 +330,7 @@
             </div>
         </div>
     </footer>
+    @endif
 
     @stack('scripts')
 </body>

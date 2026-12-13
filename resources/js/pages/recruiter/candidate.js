@@ -1,4 +1,5 @@
 import { bootShell, setNavCounts } from '../../recruiter/shell.js';
+import { mountThread } from '../../recruiter/messages-view.js';
 import { data, jobById } from '../../recruiter/data.js';
 import { initMenus } from '../../recruiter/components.js';
 import {
@@ -9,24 +10,49 @@ import { esc, icon, hydrateIcons, stageOf, STAGE, initials, formatDate, relative
 
 const $ = (id) => document.getElementById(id);
 const appId = $('cd-root').dataset.applicationId;
-const TABS = ['summary', 'profile', 'notes', 'history'];
+const TABS = ['summary', 'profile', 'notes', 'history', 'messages'];
+let thread = null;
 const state = { app: null, job: null, apps: [], tab: TABS.includes(new URLSearchParams(location.search).get('tab')) ? new URLSearchParams(location.search).get('tab') : 'summary' };
 
 /** Susunan tab sama dengan laci kandidat supaya recruiter menemukan informasi di tempat yang sama. */
 function renderPanel() {
     const { app, job, apps } = state;
     document.querySelectorAll('#cd-tabs [data-tab]').forEach((t) => t.setAttribute('aria-selected', String(t.dataset.tab === state.tab)));
+    thread?.destroy();
+    thread = null;
+    const panel = $('cd-panel');
+    if (state.tab === 'messages') {
+        panel.innerHTML = `<p class="ws-meta mb-3">Pesan di sini terlihat oleh pelamar dan tercatat per lamaran. Mengirim pesan tidak mengubah tahap pipeline.</p><div id="cd-thread"></div>`;
+        thread = mountThread($('cd-thread'), {
+            applicationId: app.id,
+            applicantName: app.applicant?.name || 'Pelamar',
+            onRead: () => {
+                state.app.unread_messages = 0;
+                const own = state.apps.find((x) => x.id === app.id);
+                if (own) own.unread_messages = 0;
+                setNavCounts(state.apps);
+                renderUnread();
+            },
+        });
+        return;
+    }
     const sections = {
         summary: [matchSection(app, job), otherSkillsSection(app)],
         profile: [profileSection(app), documentsSection(app)],
         notes: [notesSection(app)],
         history: [timelineSection(app), historySection(app, apps)],
     }[state.tab].filter(Boolean);
-    const panel = $('cd-panel');
     panel.innerHTML = sections.join('<div class="ws-divider"></div>');
     bindCvDownload(panel);
     if (state.tab === 'notes') bindNotes(panel, app);
     hydrateIcons(panel);
+}
+
+function renderUnread() {
+    const n = Number(state.app?.unread_messages) || 0;
+    const el = $('cd-unread');
+    el.textContent = n;
+    el.classList.toggle('hidden', !n);
 }
 
 function renderSide() {
@@ -84,6 +110,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         Object.assign(state, { app, job: jobById(jobs, app.job_vacancy_id) || app.job_vacancy, apps });
         renderHeader();
         renderSide();
+        renderUnread();
         renderPanel();
     } catch (err) {
         $('cd-content').classList.add('hidden');

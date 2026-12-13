@@ -146,13 +146,16 @@ class PipelineController extends Controller
 
         $stages = $pipeline->stages ?? [];
 
-        // 7. Jika berpindah ke tahapan baru, selesaikan (tutup waktu) tahap sebelumnya
+        // 7. Jika berpindah ke tahapan baru, selesaikan (tutup waktu) tahap sebelumnya.
+        //    Maju ke tahap berikutnya berarti tahap itu lolos; ditolak berarti kandidat berhenti di tahap itu,
+        //    sehingga tahap yang masih berjalan ditandai 'rejected', bukan 'passed'.
+        //    Tahap yang sebelumnya sudah ditandai lolos tetap 'passed'.
         if ($pipeline->current_stage !== $newStage) {
             foreach ($stages as &$stg) {
                 if ($stg['stage'] === $pipeline->current_stage && empty($stg['completed_at'])) {
                     $stg['completed_at'] = now()->toIso8601String();
                     if ($stg['status'] === 'in_progress') {
-                        $stg['status'] = 'passed';
+                        $stg['status'] = $newStage === 'rejected' ? 'rejected' : 'passed';
                     }
                 }
             }
@@ -238,7 +241,7 @@ class PipelineController extends Controller
 
         // 1. Ambil data lamaran beserta relasi lowongan dan pengguna
         $application = Application::with([
-            'jobVacancy:id,title,company,location',
+            'jobVacancy:id,title,company,location,posted_by',
             'applicant:id,name,email',
             'pipelineTimeline',
         ])->find($applicationId);
@@ -247,9 +250,13 @@ class PipelineController extends Controller
             return $this->notFoundResponse("Data lamaran dengan nomor ID {$applicationId} tidak ditemukan.");
         }
 
-        // 2. Pemeriksaan otorisasi: Pelamar hanya boleh melihat linimasa berkas lamaran miliknya sendiri
+        // 2. Pemeriksaan otorisasi (Proteksi IDOR), sama dengan GET /api/applications/{id}:
+        //    pelamar hanya lamarannya sendiri, recruiter hanya lamaran pada lowongan yang ia terbitkan.
         if ($currentUser && $currentUser->role === 'applicant' && $application->user_id !== $currentUser->id) {
-            return $this->forbiddenResponse('Akses dilarang. Anda tidak memiliki izin untuk memantau linimasa lamaran kandidat lain.');
+            return $this->forbiddenResponse('Akses dilarang. Anda tidak memiliki izin untuk memantau linimasa lamaran kandidat lain.', 'IDOR_FORBIDDEN');
+        }
+        if ($currentUser && $currentUser->role === 'recruiter' && $application->jobVacancy?->posted_by !== $currentUser->id) {
+            return $this->forbiddenResponse('Akses dilarang. Anda bukan pemilik lowongan dari lamaran ini.', 'IDOR_FORBIDDEN');
         }
 
         $pipeline = $application->pipelineTimeline;
@@ -316,7 +323,8 @@ class PipelineController extends Controller
         };
 
         if ($type) {
-            UserNotification::send($application->user_id, $type, $title, $when ? "{$where} · {$when}" : $where, '/my-dock');
+            // Rute /my-dock tetap; parameter lamaran membuka detail lamaran yang bersangkutan
+            UserNotification::send($application->user_id, $type, $title, $when ? "{$where} · {$when}" : $where, '/my-dock?lamaran='.$application->id);
         }
     }
 }

@@ -178,6 +178,7 @@ export function setReviewCount(n) {
 /** Lencana menu dihitung dari daftar lamaran: berkas di Screening dan wawancara 7 hari ke depan. */
 export function setNavCounts(apps) {
     setReviewCount(apps.filter((a) => stageOf(a) === 'screening').length);
+    setMessageCount(apps.reduce((n, a) => n + (Number(a.unread_messages) || 0), 0));
     const el = document.getElementById('ws-nav-interviews');
     if (!el) return;
     const now = Date.now();
@@ -187,6 +188,14 @@ export function setNavCounts(apps) {
         return t >= now - 3600000 && t <= now + 7 * 86400000;
     }).length;
     el.textContent = n;
+    el.classList.toggle('hidden', !n);
+}
+
+/** Jumlah pesan pelamar yang belum dibaca di menu Pesan. */
+export function setMessageCount(n) {
+    const el = document.getElementById('ws-nav-messages');
+    if (!el) return;
+    el.textContent = n > 99 ? '99+' : String(n);
     el.classList.toggle('hidden', !n);
 }
 

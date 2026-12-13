@@ -9,10 +9,10 @@
 $baseClasses = 'inline-flex items-center justify-center font-medium rounded-lg transition-all duration-150 btn-press focus-visible:outline-hidden disabled:opacity-50 disabled:pointer-events-none cursor-pointer';
 
 $sizeClasses = [
-    'sm' => 'text-xs px-3 py-1.5 gap-1.5 min-h-[36px]',
-    'md' => 'text-sm px-4 py-2.5 gap-2 min-h-[44px]',
-    'lg' => 'text-base px-5 py-3 gap-2.5 min-h-[48px]',
-][$size] ?? 'text-sm px-4 py-2.5 gap-2 min-h-[44px]';
+    'sm' => 'text-xs px-3 py-1.5 gap-1.5 min-h-[2.25rem]',
+    'md' => 'text-sm px-4 py-2.5 gap-2 min-h-[2.75rem]',
+    'lg' => 'text-base px-5 py-3 gap-2.5 min-h-[3rem]',
+][$size] ?? 'text-sm px-4 py-2.5 gap-2 min-h-[2.75rem]';
 
 $variantClasses = [
     'primary' => 'bg-[#C8460B] hover:bg-[#993406] text-white shadow-xs',

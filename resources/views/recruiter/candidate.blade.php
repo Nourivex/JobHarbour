@@ -20,6 +20,7 @@
                         <button type="button" role="tab" class="ws-tab" data-tab="profile" aria-selected="false">Profil &amp; dokumen</button>
                         <button type="button" role="tab" class="ws-tab" data-tab="notes" aria-selected="false">Catatan</button>
                         <button type="button" role="tab" class="ws-tab" data-tab="history" aria-selected="false">Riwayat</button>
+                        <button type="button" role="tab" class="ws-tab" data-tab="messages" aria-selected="false">Pesan <span id="cd-unread" class="ws-nav-count hidden" style="margin-left:0.1rem"></span></button>
                     </nav>
                     <div id="cd-panel" class="space-y-8" aria-live="polite"><div class="h-48 rounded-xl animate-skeleton ws-skel"></div></div>
                 </div>

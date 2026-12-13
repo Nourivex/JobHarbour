@@ -284,6 +284,254 @@
           }
         }
       ]
+    },
+    {
+      "name": "5. Portal Pelamar - Lowongan Tersimpan",
+      "description": "Lowongan yang disimpan pelamar, tersimpan di akun (bukan di browser). Jalankan '2. POST Login Pelamar' lebih dulu agar applicant_token terisi.",
+      "item": [
+        {
+          "name": "1. POST Simpan Lowongan",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{applicant_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"job_id\": 2\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/saved-jobs",
+              "host": ["{{base_url}}"],
+              "path": ["saved-jobs"]
+            },
+            "description": "201 bila baru disimpan, 200 bila sudah ada (tidak membuat data ganda), 404 bila lowongan tidak tampil publik, 422 bila job_id kosong."
+          }
+        },
+        {
+          "name": "2. GET Daftar Lowongan Tersimpan",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{applicant_token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/saved-jobs",
+              "host": ["{{base_url}}"],
+              "path": ["saved-jobs"]
+            },
+            "description": "Lowongan yang tidak lagi tampil publik dikembalikan dengan available = false."
+          }
+        },
+        {
+          "name": "3. DELETE Hapus dari Simpanan",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{applicant_token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/saved-jobs/2",
+              "host": ["{{base_url}}"],
+              "path": ["saved-jobs", "2"]
+            },
+            "description": "Parameter path adalah ID lowongan. 404 bila lowongan tidak ada di simpanan milik pemilik token."
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Portal Pelamar - Profil dan Dokumen CV",
+      "description": "Bagian profil (pengalaman, pendidikan, tautan, prestasi) dan dokumen CV PDF milik pelamar. Jalankan '2. POST Login Pelamar' lebih dulu agar applicant_token terisi.",
+      "item": [
+        {
+          "name": "1. POST Tambah Pengalaman",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{applicant_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Backend Intern\",\n  \"company\": \"PT Contoh\",\n  \"employment_type\": \"internship\",\n  \"start_date\": \"2025-02\",\n  \"is_current\": true,\n  \"description\": \"Membangun REST API dengan Laravel\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/profile/experiences",
+              "host": ["{{base_url}}"],
+              "path": ["profile", "experiences"]
+            },
+            "description": "Bagian lain memakai pola yang sama: /profile/educations, /profile/links, /profile/achievements. 422 bila end_date kosong padahal is_current false, atau bila sudah 20 item (SECTION_LIMIT_REACHED)."
+          }
+        },
+        {
+          "name": "2. GET Daftar Pengalaman",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{applicant_token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/profile/experiences",
+              "host": ["{{base_url}}"],
+              "path": ["profile", "experiences"]
+            },
+            "description": "Hanya data milik pemilik token."
+          }
+        },
+        {
+          "name": "3. PUT Ubah Pengalaman",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{applicant_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Backend Intern\",\n  \"company\": \"PT Contoh\",\n  \"start_date\": \"2025-02\",\n  \"is_current\": false,\n  \"end_date\": \"2025-08\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/profile/experiences/1",
+              "host": ["{{base_url}}"],
+              "path": ["profile", "experiences", "1"]
+            },
+            "description": "Ganti 1 dengan id dari langkah 1. Item milik pengguna lain menghasilkan 404."
+          }
+        },
+        {
+          "name": "4. POST Tambah Tautan",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{applicant_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"label\": \"github\",\n  \"url\": \"https://github.com/contoh\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/profile/links",
+              "host": ["{{base_url}}"],
+              "path": ["profile", "links"]
+            },
+            "description": "url wajib http atau https."
+          }
+        },
+        {
+          "name": "5. DELETE Hapus Pengalaman",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{applicant_token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/profile/experiences/1",
+              "host": ["{{base_url}}"],
+              "path": ["profile", "experiences", "1"]
+            }
+          }
+        },
+        {
+          "name": "6. POST Unggah Dokumen CV",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{applicant_token}}" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": "" },
+                { "key": "name", "value": "CV 2026", "type": "text" }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/profile/cv-documents",
+              "host": ["{{base_url}}"],
+              "path": ["profile", "cv-documents"]
+            },
+            "description": "Pilih berkas PDF (maks. 2 MB) pada field file. Paling banyak 5 dokumen (CV_LIMIT_REACHED)."
+          }
+        },
+        {
+          "name": "7. GET Daftar Dokumen CV",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{applicant_token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/profile/cv-documents",
+              "host": ["{{base_url}}"],
+              "path": ["profile", "cv-documents"]
+            }
+          }
+        },
+        {
+          "name": "8. GET Unduh Dokumen CV",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{applicant_token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/profile/cv-documents/1/file",
+              "host": ["{{base_url}}"],
+              "path": ["profile", "cv-documents", "1", "file"]
+            },
+            "description": "Mengembalikan PDF. Dokumen milik pengguna lain menghasilkan 404."
+          }
+        },
+        {
+          "name": "9. POST Melamar dengan CV dari Profil",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{applicant_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"job_id\": 2,\n  \"cv_document_id\": 1\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/applications",
+              "host": ["{{base_url}}"],
+              "path": ["applications"]
+            },
+            "description": "Berkas dokumen disalin ke lamaran, jadi menghapus dokumen di profil tidak menghapus CV lamaran. 422 bila dokumen bukan milik pemilik token."
+          }
+        },
+        {
+          "name": "10. DELETE Hapus Dokumen CV",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{applicant_token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/profile/cv-documents/1",
+              "host": ["{{base_url}}"],
+              "path": ["profile", "cv-documents", "1"]
+            }
+          }
+        }
+      ]
     }
   ]
 }

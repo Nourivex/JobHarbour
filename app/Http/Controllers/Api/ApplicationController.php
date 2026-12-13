@@ -4,8 +4,11 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Application;
+use App\Models\Company;
+use App\Models\CvDocument;
 use App\Models\JobVacancy;
 use App\Models\PipelineTimeline;
+use App\Models\UserNotification;
 use App\Services\MatchmakingService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -13,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
@@ -62,6 +66,12 @@ class ApplicationController extends Controller
             $query->whereIn('job_vacancy_id', $recruiterJobIds);
         }
 
+        // Jumlah pesan dari pihak lawan yang belum dibaca (field tambahan, kontrak lama tetap)
+        if (in_array($currentUser->role, ['applicant', 'recruiter'], true)) {
+            $from = $currentUser->role === 'applicant' ? 'recruiter' : 'applicant';
+            $query->withCount(['messages as unread_messages' => fn ($q) => $q->where('sender_role', $from)->whereNull('read_at')]);
+        }
+
         $applications = $query->latest()->get();
 
         return $this->successResponse($applications, 'Daftar berkas lamaran berhasil diambil.');
@@ -99,6 +109,11 @@ class ApplicationController extends Controller
         }
 
         $appData = $application->toArray();
+        $appData['company_profile'] = $this->companyProfile($application->jobVacancy);
+        if (in_array($currentUser->role, ['applicant', 'recruiter'], true)) {
+            $from = $currentUser->role === 'applicant' ? 'recruiter' : 'applicant';
+            $appData['unread_messages'] = $application->messages()->where('sender_role', $from)->whereNull('read_at')->count();
+        }
         if ($application->cv_file_path) {
             $appData['cv_download_url'] = url("/api/applications/{$application->id}/cv");
         }
@@ -132,6 +147,7 @@ class ApplicationController extends Controller
             'cover_letter' => 'nullable|string',
             'candidate_skills' => 'nullable',
             'cv_file' => 'nullable|file|mimes:pdf|max:2048',
+            'cv_document_id' => 'nullable|integer|min:1',
         ], [
             'job_vacancy_id.exists' => 'Lowongan pekerjaan yang dituju tidak ditemukan.',
             'job_id.exists' => 'Lowongan pekerjaan yang dituju tidak ditemukan.',
@@ -183,6 +199,14 @@ class ApplicationController extends Controller
         $cvFilePath = null;
         if ($request->hasFile('cv_file')) {
             $cvFilePath = $request->file('cv_file')->store('resumes', 'public');
+        } elseif ($request->filled('cv_document_id')) {
+            // CV dari profil: disalin ke berkas lamaran agar lamaran tetap utuh walau dokumen profil dihapus
+            $doc = CvDocument::where('user_id', $currentUser->id)->find($request->integer('cv_document_id'));
+            if (! $doc || ! Storage::disk(CvDocument::DISK)->exists($doc->path)) {
+                return $this->validationErrorResponse(['cv_document_id' => ['Dokumen CV tidak ditemukan di profilmu.']]);
+            }
+            $cvFilePath = 'resumes/'.Str::random(40).'.pdf';
+            Storage::disk('public')->put($cvFilePath, Storage::disk(CvDocument::DISK)->get($doc->path));
         }
 
         // 6. Jalankan Mesin Skoring Pemadanan Keahlian (Weighted Jaccard Similarity Engine)
@@ -207,6 +231,7 @@ class ApplicationController extends Controller
                 'matched_skills' => $matchResult['matched_skills'],
                 'missing_skills' => $matchResult['missing_skills'],
                 'status' => 'submitted',
+                'job_snapshot' => $this->jobSnapshot($job),
             ]);
 
             // B. Tentukan status awal tahap screening:
@@ -230,6 +255,10 @@ class ApplicationController extends Controller
                 'current_stage' => 'screening',
                 'stages' => $initialStages,
             ]);
+
+            // C2. Beri tahu recruiter pemilik lowongan bahwa ada lamaran baru (lowongan agregator tidak punya pemilik)
+            UserNotification::send($job->posted_by, 'application.new', 'Lamaran baru masuk',
+                trim($currentUser->name.' · '.$job->title, ' ·'), '/recruiter/candidates/'.$application->id);
 
             // D. Kembalikan response HTTP 201 Created beserta data kalkulasi skor
             return $this->createdResponse([
@@ -366,5 +395,53 @@ class ApplicationController extends Controller
         return response()->download($fullPath, 'CV_Lamaran_' . $application->id . '.pdf', [
             'Content-Type' => 'application/pdf',
         ]);
+    }
+
+    /**
+     * Salinan isi lowongan saat lamaran dikirim, supaya detail lamaran tetap menunjukkan lowongan yang dilamar.
+     */
+    private function jobSnapshot(JobVacancy $job): array
+    {
+        return [
+            'title' => $job->title,
+            'company' => $job->company,
+            'description' => $job->description,
+            'location' => $job->location,
+            'employment_type' => $job->employment_type,
+            'salary_min' => $job->salary_min,
+            'salary_max' => $job->salary_max,
+            'requirements' => $job->requirements,
+            'expires_at' => $job->expires_at?->toIso8601String(),
+            'posted_at' => ($job->published_at ?? $job->created_at)?->toIso8601String(),
+            'captured_at' => now()->toIso8601String(),
+        ];
+    }
+
+    /**
+     * Profil publik perusahaan pemilik lowongan (tanpa email, telepon, dan data verifikasi).
+     * Null untuk lowongan agregator yang tidak dikelola recruiter JobHarbour.
+     */
+    private function companyProfile(?JobVacancy $job): ?array
+    {
+        if (! $job || ! $job->posted_by) {
+            return null;
+        }
+        $company = Company::where('owner_id', $job->posted_by)->first();
+        if (! $company) {
+            return null;
+        }
+
+        return [
+            'id' => $company->id,
+            'name' => $company->name,
+            'industry' => $company->industry,
+            'size' => $company->size,
+            'founded_year' => $company->founded_year,
+            'description' => $company->description,
+            'city' => $company->city,
+            'website' => $company->website,
+            'logo_url' => $company->logo_url,
+            'is_verified' => $company->is_verified,
+        ];
     }
 }

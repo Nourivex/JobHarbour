@@ -39,7 +39,7 @@ export const session = {
         }
     },
     save(token, user) {
-        if (token) localStorage.setItem(TOKEN_KEY, token);
+        if (token) { localStorage.setItem(TOKEN_KEY, token); apiCache.clear(); }
         if (user) localStorage.setItem(USER_KEY, JSON.stringify(user));
     },
     setUser(user) {
@@ -48,9 +48,47 @@ export const session = {
     clear() {
         localStorage.removeItem(TOKEN_KEY);
         localStorage.removeItem(USER_KEY);
+        apiCache.clear();
     },
     isLoggedIn() {
         return !!localStorage.getItem(TOKEN_KEY);
+    },
+};
+
+/**
+ * Simpan sementara respons GET tertentu di sessionStorage (opsi cache: detik), supaya berpindah
+ * antarhalaman pelamar langsung menampilkan data terakhir tanpa meminta ulang ke server.
+ * Aman karena: hanya untuk panggilan yang memintanya, terikat token yang sedang dipakai, berumur
+ * pendek, dan seluruh simpanan dihapus setiap kali ada perubahan data (POST/PUT/PATCH/DELETE)
+ * atau sesi berganti. Opsi fresh: true melewati simpanan (dipakai pemeriksaan berkala).
+ */
+const CACHE_PREFIX = 'jh_c:';
+export const apiCache = {
+    key(url) {
+        const t = session.token() || '';
+        return CACHE_PREFIX + t.slice(-16) + ':' + url;
+    },
+    get(url, ttl) {
+        try {
+            const raw = sessionStorage.getItem(this.key(url));
+            if (!raw) return null;
+            const hit = JSON.parse(raw);
+            return Date.now() - hit.t < ttl * 1000 ? hit.p : null;
+        } catch (e) {
+            return null;
+        }
+    },
+    set(url, payload) {
+        try {
+            sessionStorage.setItem(this.key(url), JSON.stringify({ t: Date.now(), p: payload }));
+        } catch (e) {
+            this.clear(); // penyimpanan penuh: kosongkan saja, data akan diminta ulang
+        }
+    },
+    clear() {
+        try {
+            Object.keys(sessionStorage).filter((k) => k.startsWith(CACHE_PREFIX)).forEach((k) => sessionStorage.removeItem(k));
+        } catch (e) { /* sessionStorage tidak tersedia */ }
     },
 };
 
@@ -79,6 +117,12 @@ export async function request(path, options = {}) {
     const token = session.token();
     if (options.auth !== false && token) {
         headers.Authorization = 'Bearer ' + token;
+    }
+
+    const cacheTtl = method === 'GET' && options.cache > 0 ? options.cache : 0;
+    if (cacheTtl && !options.fresh) {
+        const hit = apiCache.get(url, cacheTtl);
+        if (hit) return hit;
     }
 
     let response;
@@ -115,7 +159,33 @@ export async function request(path, options = {}) {
         throw new ApiError(message, response.status, payload);
     }
 
-    return payload || { status: 'success', data: null };
+    const result = payload || { status: 'success', data: null };
+    if (method !== 'GET') apiCache.clear();
+    else if (cacheTtl) apiCache.set(url, result);
+    return result;
+}
+
+/**
+ * Unggah multipart dengan laporan kemajuan (fetch belum bisa melaporkan kemajuan unggahan).
+ * onProgress(0..1). Hasil dan error mengikuti request(): resolve hanya bila server membalas 2xx.
+ */
+export function uploadWithProgress(path, formData, onProgress = () => {}) {
+    return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', API_BASE + path);
+        xhr.setRequestHeader('Accept', 'application/json');
+        const token = session.token();
+        if (token) xhr.setRequestHeader('Authorization', 'Bearer ' + token);
+        xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+        xhr.onerror = () => reject(new ApiError('Tidak dapat terhubung ke server. Periksa koneksi internet Anda.', 0));
+        xhr.onload = () => {
+            let payload = null;
+            try { payload = xhr.responseText ? JSON.parse(xhr.responseText) : null; } catch (e) { payload = null; }
+            if (xhr.status >= 200 && xhr.status < 300 && payload?.status !== 'error') { apiCache.clear(); resolve(payload || { status: 'success', data: null }); return; }
+            reject(new ApiError(payload?.message || `Permintaan gagal (HTTP ${xhr.status}).`, xhr.status, payload));
+        };
+        xhr.send(formData);
+    });
 }
 
 export const api = {
@@ -156,8 +226,8 @@ export const auth = {
 };
 
 export const jobs = {
-    list: (filters = {}) => api.get('/jobs', filters),
-    show: (id) => api.get('/jobs/' + id),
+    list: (filters = {}, opts = {}) => api.get('/jobs', filters, { cache: 60, ...opts }),
+    show: (id, opts = {}) => api.get('/jobs/' + id, undefined, { cache: 60, ...opts }),
     mine: () => api.get('/jobs/my'),
     create: (payload) => api.post('/jobs', payload),
     update: (id, payload) => api.patch('/jobs/' + id, payload),
@@ -166,6 +236,13 @@ export const jobs = {
 };
 
 /** Lonceng pemberitahuan milik pengguna yang sedang masuk. */
+/** Lowongan tersimpan milik pelamar (tersimpan di akun, bukan di browser). */
+export const saved = {
+    list: (opts = {}) => api.get('/saved-jobs', undefined, { cache: 60, ...opts }),
+    add: (jobId) => api.post('/saved-jobs', { job_id: Number(jobId) }),
+    remove: (jobId) => api.del('/saved-jobs/' + Number(jobId)),
+};
+
 export const notifications = {
     list: () => api.get('/notifications'),
     read: (id) => api.patch('/notifications/' + id + '/read'),
@@ -183,7 +260,7 @@ export const reports = {
 };
 
 export const applications = {
-    list: () => api.get('/applications'),
+    list: (opts = {}) => api.get('/applications', undefined, { cache: 20, ...opts }),
     show: (id) => api.get('/applications/' + id),
     submit(payload) {
         if (payload.cv_file instanceof File) {
@@ -205,6 +282,8 @@ export const applications = {
             job_id: payload.job_id || payload.job_vacancy_id,
             cover_letter: payload.cover_letter,
             candidate_skills: payload.candidate_skills,
+            // CV yang sudah tersimpan di profil (disalin server ke lamaran ini)
+            ...(payload.cv_document_id ? { cv_document_id: Number(payload.cv_document_id) } : {}),
         });
     },
     cancel: (id) => api.del('/applications/' + id),
@@ -236,6 +315,24 @@ export const applications = {
     },
 };
 
+/** Pesan lamaran: satu percakapan per lamaran antara pelamar dan recruiter pemilik lowongan. */
+export const messages = {
+    list: (applicationId, query) => api.get('/applications/' + Number(applicationId) + '/messages', query),
+    /** payload: { body, kind, file }. Dengan lampiran memakai XHR agar kemajuan unggah terlihat. */
+    send(applicationId, { body = '', kind = '', file = null } = {}, onProgress) {
+        const path = '/applications/' + Number(applicationId) + '/messages';
+        if (!file) return api.post(path, { body, ...(kind ? { kind } : {}) });
+        const fd = new FormData();
+        if (body) fd.append('body', body);
+        if (kind) fd.append('kind', kind);
+        fd.append('attachment', file);
+        return onProgress ? uploadWithProgress(path, fd, onProgress) : api.upload(path, fd);
+    },
+    read: (applicationId) => api.post('/applications/' + Number(applicationId) + '/messages/read'),
+    attachmentUrl: (messageId) => API_BASE + '/messages/' + Number(messageId) + '/attachment',
+    conversations: () => api.get('/conversations'),
+};
+
 export const pipelines = {
     timeline: (applicationId) => api.get('/pipelines/' + applicationId),
     updateStatus: (applicationId, payload) => api.patch('/pipelines/' + applicationId + '/status', payload),
@@ -250,17 +347,41 @@ export const profile = {
         if (res.data?.token) session.save(res.data.token);
         return res;
     },
+    // Bagian profil profesional pelamar: experiences | educations | links | achievements
+    sections: {
+        list: (section, opts = {}) => api.get('/profile/' + section, undefined, { cache: 60, ...opts }),
+        create: (section, payload) => api.post('/profile/' + section, payload),
+        update: (section, id, payload) => api.put('/profile/' + section + '/' + Number(id), payload),
+        remove: (section, id) => api.del('/profile/' + section + '/' + Number(id)),
+    },
+    // Dokumen CV yang disimpan di profil (PDF, maks 2 MB)
+    cv: {
+        list: (opts = {}) => api.get('/profile/cv-documents', undefined, { cache: 60, ...opts }),
+        upload(file, name, onProgress) {
+            const fd = new FormData();
+            fd.append('file', file);
+            if (name) fd.append('name', name);
+            return onProgress ? uploadWithProgress('/profile/cv-documents', fd, onProgress) : api.upload('/profile/cv-documents', fd);
+        },
+        remove: (id) => api.del('/profile/cv-documents/' + Number(id)),
+        fileUrl: (id) => API_BASE + '/profile/cv-documents/' + Number(id) + '/file',
+    },
 };
 
-/** Unduh berkas yang dilindungi token lalu buka di tab baru (atau simpan bila pop-up diblokir). */
-export async function downloadProtected(url, filename = 'dokumen') {
+/** Ambil berkas yang dilindungi token sebagai Blob (untuk pratinjau atau unduh). */
+export async function fetchProtectedBlob(url) {
     const res = await fetch(url, { headers: { Authorization: 'Bearer ' + session.token() } });
     if (!res.ok) {
         let msg = 'Berkas tidak tersedia atau Anda tidak memiliki izin.';
         try { msg = (await res.json()).message || msg; } catch (e) { /* abaikan */ }
         throw new ApiError(msg, res.status);
     }
-    const blobUrl = URL.createObjectURL(await res.blob());
+    return res.blob();
+}
+
+/** Unduh berkas yang dilindungi token lalu buka di tab baru (atau simpan bila pop-up diblokir). */
+export async function downloadProtected(url, filename = 'dokumen') {
+    const blobUrl = URL.createObjectURL(await fetchProtectedBlob(url));
     const a = document.createElement('a');
     a.href = blobUrl;
     a.download = filename;
@@ -465,7 +586,8 @@ export function homeFor(user) {
     if (!user) return '/catalog';
     // Admin belum punya dasbor sendiri, jadi memakai Papan Rekrutmen dengan cakupan semua lowongan
     if (user.role === 'admin') return '/admin';
-    return user.role === 'recruiter' ? '/recruiter' : '/my-dock';
+    // Pelamar mendarat di Lowongan; halaman Lamaran tetap di /my-dock
+    return user.role === 'recruiter' ? '/recruiter' : '/catalog';
 }
 
 export const util = {
@@ -521,13 +643,14 @@ export const util = {
 
     STAGES: ['screening', 'assessment', 'interview', 'offering'],
 
+    // Satu set nama tahap untuk semua halaman pelamar (nilai backend tidak berubah)
     STAGE_LABELS: {
         submitted: 'Terkirim',
-        screening: 'Screening Berkas',
-        assessment: 'Uji Teknis',
+        screening: 'Seleksi berkas',
+        assessment: 'Tes & tugas',
         interview: 'Wawancara',
         offering: 'Penawaran',
-        rejected: 'Ditolak',
+        rejected: 'Tidak dilanjutkan',
         canceled: 'Dibatalkan',
     },
 
@@ -556,31 +679,32 @@ export const util = {
         return { label: 'Belum Cocok', desc: 'Perlu peningkatan keahlian terkait' };
     },
 
+    // Skor kecocokan memakai skala biru laut: skor rendah bukan error dan bukan keputusan recruiter
     scoreTone(score) {
         const s = Number(score) || 0;
         if (s >= 80) {
             return {
-                text: 'text-[#157F3B]',
-                bg: 'bg-[#E7F5EC]',
-                border: 'border-[#157F3B]/30',
-                bar: 'bg-[#157F3B]',
+                text: 'text-[#1F6F8B] dark:text-[#5FB3CF]',
+                bg: 'bg-[#E3F1F6] dark:bg-[#123446]',
+                border: 'border-[#1F6F8B]/30',
+                bar: 'bg-[#1F6F8B]',
                 categoryText: 'Sangat Cocok',
             };
         }
         if (s >= 50) {
             return {
-                text: 'text-[#1B65A6]',
-                bg: 'bg-[#EBF3FB]',
-                border: 'border-[#1B65A6]/30',
-                bar: 'bg-[#1B65A6]',
+                text: 'text-[#1F6F8B] dark:text-[#5FB3CF]',
+                bg: 'bg-[#E3F1F6] dark:bg-[#123446]',
+                border: 'border-[#1F6F8B]/20',
+                bar: 'bg-[#9CC3D1]',
                 categoryText: 'Cocok',
             };
         }
         return {
-            text: 'text-[#8A2E05]',
-            bg: 'bg-[#FFF3EA]',
-            border: 'border-[#C8460B]/30',
-            bar: 'bg-[#C8460B]',
+            text: 'text-[#4A5A6B] dark:text-[#9FB0C1]',
+            bg: 'bg-[#F4F6F8] dark:bg-[#111F2D]',
+            border: 'border-[#C5CFDA]',
+            bar: 'bg-[#C5CFDA]',
             categoryText: 'Belum Cocok',
         };
     },
@@ -614,22 +738,22 @@ export function toast(message, type = 'success', timeout = 3800, opts = {}) {
     };
 
     const bgs = {
-        success: 'bg-white border-[#E2E7ED] border-l-4 border-l-[#157F3B] text-[#0B1B2B]',
-        error: 'bg-white border-[#E2E7ED] border-l-4 border-l-[#B42318] text-[#0B1B2B]',
-        warning: 'bg-white border-[#E2E7ED] border-l-4 border-l-[#C8460B] text-[#0B1B2B]',
-        info: 'bg-white border-[#E2E7ED] border-l-4 border-l-[#1B65A6] text-[#0B1B2B]',
+        success: 'border-l-4 border-l-[#157F3B]',
+        error: 'border-l-4 border-l-[#B42318]',
+        warning: 'border-l-4 border-l-[#C8460B]',
+        info: 'border-l-4 border-l-[#1B65A6]',
     };
 
     const el = document.createElement('div');
-    el.className = `p-4 rounded-xl shadow-lg border text-sm flex items-start gap-3 pointer-events-auto transition-all duration-200 transform translate-y-4 opacity-0 ${bgs[type] || bgs.info}`;
+    el.className = `jh-toast p-4 rounded-xl shadow-lg text-sm flex items-start gap-3 pointer-events-auto transition-all duration-200 transform translate-y-4 opacity-0 ${bgs[type] || bgs.info}`;
     el.innerHTML = `
         ${icons[type] || icons.info}
         <div class="flex-1 leading-relaxed">
             <p class="font-medium">${util.escapeHtml(message)}</p>
-            ${opts.detail ? `<p class="mt-0.5 text-[13px] text-[#627080]">${util.escapeHtml(opts.detail)}</p>` : ''}
+            ${opts.detail ? `<p class="jh-toast-detail mt-0.5 text-[13px]">${util.escapeHtml(opts.detail)}</p>` : ''}
             ${opts.action ? `<button type="button" data-toast-action class="mt-2 inline-flex items-center h-8 px-3 rounded-lg text-[13px] font-semibold bg-[#0C2238] text-white hover:bg-[#133150] cursor-pointer">${util.escapeHtml(opts.action.label)}</button>` : ''}
         </div>
-        <button type="button" data-toast-close aria-label="Tutup notifikasi" class="text-[#627080] hover:text-[#0B1B2B] text-xs ml-1 shrink-0 cursor-pointer">
+        <button type="button" data-toast-close aria-label="Tutup notifikasi" class="jh-toast-close text-xs ml-1 shrink-0 cursor-pointer">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
     `;
@@ -702,14 +826,14 @@ export function confirmDialog({ title = 'Konfirmasi Tindakan', message = 'Apakah
         modalWrap.setAttribute('role', 'dialog');
         modalWrap.setAttribute('aria-modal', 'true');
         modalWrap.innerHTML = `
-            <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-[#E2E7ED] transform transition-all duration-200 scale-95 opacity-0">
-                <h3 class="text-lg font-bold text-[#0B1B2B]">${util.escapeHtml(title)}</h3>
-                <p class="mt-2 text-sm text-[#3D4B5C] leading-relaxed">${util.escapeHtml(message)}</p>
+            <div class="jh-dialog rounded-2xl max-w-md w-full p-6 shadow-2xl transform transition-all duration-200 scale-95 opacity-0">
+                <h3 class="text-lg font-bold">${util.escapeHtml(title)}</h3>
+                <p class="mt-2 text-sm leading-relaxed">${util.escapeHtml(message)}</p>
                 <div class="mt-6 flex items-center justify-end gap-3">
-                    <button type="button" id="jh-confirm-cancel" class="px-4 py-2 rounded-lg text-sm font-semibold text-[#3D4B5C] bg-[#F4F6F8] hover:bg-[#E2E7ED] transition-colors btn-press">
+                    <button type="button" id="jh-confirm-cancel" class="jh-dialog-cancel px-4 py-2 rounded-lg text-sm font-semibold transition-colors btn-press">
                         ${util.escapeHtml(cancelText)}
                     </button>
-                    <button type="button" id="jh-confirm-ok" class="px-4 py-2 rounded-lg text-sm font-semibold text-white ${danger ? 'bg-[#B42318] hover:bg-[#991b1b]' : 'bg-[#C8460B] hover:bg-[#993406]'} transition-colors btn-press shadow-sm">
+                    <button type="button" id="jh-confirm-ok" class="jh-dialog-ok ${danger ? 'is-danger' : ''} px-4 py-2 rounded-lg text-sm font-semibold transition-colors btn-press shadow-sm">
                         ${util.escapeHtml(confirmText)}
                     </button>
                 </div>

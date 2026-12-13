@@ -31,7 +31,7 @@ $inputId = $id ?? ($name ?? 'input-' . uniqid());
             placeholder="{{ $placeholder }}"
             @if($required) required @endif
             {{ $attributes->merge([
-                'class' => 'w-full min-h-[44px] px-3.5 py-2.5 bg-white text-[#0B1B2B] placeholder-[#627080] text-sm rounded-lg border border-[#C5CFDA] focus:border-[#C8460B] focus:ring-1 focus:ring-[#C8460B] transition-colors disabled:bg-[#F4F6F8] disabled:cursor-not-allowed'
+                'class' => 'w-full min-h-[2.75rem] px-3.5 py-2.5 bg-white text-[#0B1B2B] placeholder-[#627080] text-sm rounded-lg border border-[#C5CFDA] focus:border-[#C8460B] focus:ring-1 focus:ring-[#C8460B] transition-colors disabled:bg-[#F4F6F8] disabled:cursor-not-allowed'
             ]) }}
         />
         {{ $slot }}

@@ -43,6 +43,14 @@ tags:
   description: Syarat keahlian dan bobot matchmaking (Job Catalog Service :8002)
 - name: Applications
   description: Lamaran dan skor matchmaking (Application Service :8003)
+- name: Saved Jobs
+  description: Lowongan tersimpan milik pelamar yang login (Portal Pelamar)
+- name: Profile Sections
+  description: Pengalaman, pendidikan, tautan, dan prestasi pelamar (Portal Pelamar)
+- name: CV Documents
+  description: Dokumen CV PDF yang disimpan di profil pelamar (Portal Pelamar)
+- name: Messages
+  description: Pesan antara pelamar dan recruiter pemilik lowongan, satu percakapan per lamaran
 - name: Pipelines
   description: Tahap seleksi dan riwayat transisi (Pipeline Service :8004)
 - name: Assessments
@@ -1115,6 +1123,9 @@ paths:
                   type: string
                   contentMediaType: application/pdf
                   description: Berkas CV pelamar (PDF, maks. 2 MB)
+                cv_document_id:
+                  type: integer
+                  description: ID dokumen CV di profil pelamar; dipakai bila cv_file tidak dikirim. Berkasnya disalin ke lamaran.
       responses:
         '201':
           description: Lamaran berhasil dibuat beserta skor kecocokan
@@ -1420,6 +1431,517 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /saved-jobs:
+    get:
+      tags:
+      - Saved Jobs
+      summary: Daftar lowongan tersimpan
+      operationId: listSavedJobs
+      description: |-
+        Lowongan yang disimpan pelamar, terbaru lebih dulu. Lowongan yang sudah tidak tampil publik
+        (draft, diarsipkan, atau diturunkan admin) tetap dikembalikan dengan `available: false` dan hanya
+        berisi id, judul, dan perusahaan.
+
+        **Aktor:** Applicant (hanya data miliknya sendiri).
+      responses:
+        '200':
+          description: Daftar lowongan tersimpan
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SavedJob'
+                  meta:
+                    type: object
+                    properties:
+                      total:
+                        type: integer
+                        example: 2
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+      - Saved Jobs
+      summary: Menyimpan lowongan
+      operationId: saveJob
+      description: |-
+        Idempoten: menyimpan lowongan yang sudah tersimpan mengembalikan 200 tanpa membuat data ganda.
+        Hanya lowongan yang tampil publik yang bisa disimpan.
+
+        **Aktor:** Applicant.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - job_id
+              properties:
+                job_id:
+                  type: integer
+                  minimum: 1
+                  example: 4
+      responses:
+        '201':
+          description: Lowongan disimpan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedJobRef'
+        '200':
+          description: Lowongan sudah ada di daftar simpanan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedJobRef'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /saved-jobs/{job_id}:
+    delete:
+      tags:
+      - Saved Jobs
+      summary: Menghapus lowongan dari simpanan
+      operationId: unsaveJob
+      description: |-
+        Parameter path adalah ID lowongan, bukan ID simpanan. Query dibatasi ke pemilik token,
+        jadi simpanan pelamar lain selalu menghasilkan 404.
+
+        **Aktor:** Applicant.
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        description: ID lowongan
+        schema:
+          type: integer
+          minimum: 1
+        example: 4
+      responses:
+        '200':
+          description: Lowongan dihapus dari simpanan
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /profile/{section}:
+    parameters:
+    - $ref: '#/components/parameters/ProfileSection'
+    get:
+      tags:
+      - Profile Sections
+      summary: Daftar isi satu bagian profil
+      operationId: listProfileSection
+      description: |-
+        Bagian profil pelamar: `experiences` (pengalaman), `educations` (pendidikan), `links` (tautan profesional),
+        dan `achievements` (sertifikat, penghargaan, proyek). Query selalu dibatasi ke pemilik token.
+
+        **Aktor:** Applicant.
+      responses:
+        '200':
+          description: Daftar item bagian profil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ProfileSectionItem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+      - Profile Sections
+      summary: Menambah item bagian profil
+      operationId: createProfileSectionItem
+      description: |-
+        Maksimal 20 item per bagian; lebih dari itu ditolak 422 dengan kode `SECTION_LIMIT_REACHED`.
+        Untuk `experiences`, `end_date` wajib kecuali `is_current` bernilai true (bila true, `end_date` dikosongkan server).
+
+        **Aktor:** Applicant.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileSectionInput'
+            examples:
+              experience:
+                value:
+                  title: Backend Intern
+                  company: PT Contoh
+                  employment_type: internship
+                  start_date: 2025-02
+                  is_current: true
+                  description: Membangun REST API dengan Laravel
+              link:
+                value:
+                  label: github
+                  url: https://github.com/contoh
+      responses:
+        '201':
+          description: Item dibuat
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /profile/{section}/{id}:
+    parameters:
+    - $ref: '#/components/parameters/ProfileSection'
+    - $ref: '#/components/parameters/Id'
+    put:
+      tags:
+      - Profile Sections
+      summary: Mengubah item bagian profil
+      operationId: updateProfileSectionItem
+      description: |-
+        Aturan validasi sama dengan POST. Item milik pengguna lain menghasilkan 404.
+
+        **Aktor:** Applicant.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileSectionInput'
+      responses:
+        '200':
+          description: Item diperbarui
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags:
+      - Profile Sections
+      summary: Menghapus item bagian profil
+      operationId: deleteProfileSectionItem
+      description: '**Aktor:** Applicant. Item milik pengguna lain menghasilkan 404.'
+      responses:
+        '200':
+          description: Item dihapus
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /profile/cv-documents:
+    get:
+      tags:
+      - CV Documents
+      summary: Daftar dokumen CV di profil
+      operationId: listCvDocuments
+      description: |-
+        Dokumen CV (PDF) yang disimpan pelamar untuk dipilih saat melamar. Berkas disimpan di disk privat,
+        bukan di folder publik.
+
+        **Aktor:** Applicant.
+      responses:
+        '200':
+          description: Daftar dokumen CV
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CvDocument'
+                  meta:
+                    type: object
+                    properties:
+                      total:
+                        type: integer
+                        example: 1
+                      max:
+                        type: integer
+                        example: 5
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+      - CV Documents
+      summary: Mengunggah dokumen CV
+      operationId: uploadCvDocument
+      description: |-
+        PDF maksimal 2 MB, paling banyak 5 dokumen per pelamar (lebih dari itu 422 `CV_LIMIT_REACHED`).
+        Dibatasi 20 unggahan per jam.
+
+        **Aktor:** Applicant.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - file
+              properties:
+                file:
+                  type: string
+                  contentMediaType: application/pdf
+                  description: Berkas CV (PDF, maks. 2 MB)
+                name:
+                  type: string
+                  maxLength: 100
+                  description: Nama tampilan; bila kosong memakai nama berkas
+      responses:
+        '201':
+          description: Dokumen disimpan
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          description: Terlalu banyak unggahan
+  /profile/cv-documents/{id}/file:
+    get:
+      tags:
+      - CV Documents
+      summary: Mengunduh berkas dokumen CV
+      operationId: downloadCvDocument
+      description: '**Aktor:** Applicant pemilik dokumen. Dokumen milik pengguna lain menghasilkan 404.'
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Berkas PDF
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /profile/cv-documents/{id}:
+    delete:
+      tags:
+      - CV Documents
+      summary: Menghapus dokumen CV
+      operationId: deleteCvDocument
+      description: |-
+        Menghapus data dan berkasnya. Salinan CV yang sudah terkirim bersama lamaran tidak ikut terhapus.
+
+        **Aktor:** Applicant pemilik dokumen.
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Dokumen dihapus
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /applications/{id}/messages:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    get:
+      tags:
+      - Messages
+      summary: Riwayat pesan sebuah lamaran
+      operationId: listApplicationMessages
+      description: |-
+        Urutan dari yang terlama ke yang terbaru. Tanpa query, mengembalikan 50 pesan terakhir;
+        `before` untuk halaman lebih lama, `after` untuk pembaruan berkala (hanya pesan setelah id itu).
+
+        **Aktor:** Applicant pemilik lamaran, atau Recruiter pemilik lowongan. Admin dan pihak lain 403.
+      parameters:
+      - name: after
+        in: query
+        schema:
+          type: integer
+      - name: before
+        in: query
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Daftar pesan
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ApplicationMessage'
+                  meta:
+                    type: object
+                    properties:
+                      can_send:
+                        type: boolean
+                      closed_reason:
+                        type: string
+                        nullable: true
+                        description: Diisi bila lamaran dibatalkan atau lowongan tidak dikelola recruiter JobHarbour
+                      kinds:
+                        type: array
+                        items:
+                          type: string
+                      unread_count:
+                        type: integer
+                      has_more:
+                        type: boolean
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+      - Messages
+      summary: Mengirim pesan
+      operationId: sendApplicationMessage
+      description: |-
+        Pengirim dan perannya diambil dari token. `kind` hanya label topik dan tidak mengubah tahap pipeline:
+        recruiter boleh `general`, `interview`, `document_request`, `offer`; pelamar boleh `general`, `question`.
+        Lampiran maksimal satu berkas (PDF, DOC, DOCX, JPG, PNG, maks. 5 MB). Dibatasi 30 pesan per menit.
+        Pihak lawan mendapat pemberitahuan `message.new` (satu pemberitahuan belum dibaca per percakapan).
+
+        **Aktor:** Applicant pemilik lamaran, atau Recruiter pemilik lowongan.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                body:
+                  type: string
+                  maxLength: 2000
+                  description: Wajib bila tanpa lampiran
+                kind:
+                  type: string
+                  enum: [general, interview, document_request, offer, question]
+                attachment:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Pesan terkirim
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/ApplicationMessage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: Percakapan ditutup (`CONVERSATION_CLOSED`), misalnya lamaran sudah dibatalkan
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          description: Terlalu banyak pesan
+  /applications/{id}/messages/read:
+    post:
+      tags:
+      - Messages
+      summary: Menandai pesan dari pihak lawan sudah dibaca
+      operationId: markApplicationMessagesRead
+      description: Pemberitahuan `message.new` untuk percakapan ini ikut ditandai dibaca.
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Jumlah pesan yang ditandai (`data.marked`)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /messages/{id}/attachment:
+    get:
+      tags:
+      - Messages
+      summary: Mengunduh lampiran pesan
+      operationId: downloadMessageAttachment
+      description: '**Aktor:** Kedua peserta percakapan. Pihak lain 403. Berkas disimpan di disk privat.'
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Berkas lampiran
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /conversations:
+    get:
+      tags:
+      - Messages
+      summary: Daftar percakapan yang sudah berisi pesan
+      operationId: listConversations
+      description: |-
+        Terbaru di atas, dengan pratinjau pesan terakhir dan jumlah belum dibaca (`meta.total_unread`).
+        Pelamar melihat lamarannya; recruiter melihat lamaran pada lowongannya.
+      responses:
+        '200':
+          description: Daftar percakapan
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /jobs/{id}/applications:
     get:
       tags:
@@ -2047,6 +2569,15 @@ components:
         format: int64
         minimum: 1
       example: 12
+    ProfileSection:
+      name: section
+      in: path
+      required: true
+      description: Bagian profil pelamar
+      schema:
+        type: string
+        enum: [experiences, educations, links, achievements]
+      example: experiences
     SkillId:
       name: skill_id
       in: path
@@ -2840,6 +3371,230 @@ components:
         total_weight:
           type: integer
           example: 10
+    SavedJob:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 3
+        job_id:
+          type: integer
+          example: 4
+        saved_at:
+          type: string
+          format: date-time
+        available:
+          type: boolean
+          description: false bila lowongan sudah tidak tampil publik
+        job:
+          description: Data lowongan lengkap bila available, atau ringkas (id, title, company) bila tidak
+          oneOf:
+          - $ref: '#/components/schemas/JobSummary'
+          - type: object
+            properties:
+              id:
+                type: integer
+              title:
+                type: string
+              company:
+                type: string
+    SavedJobRef:
+      type: object
+      properties:
+        status:
+          type: string
+          example: success
+        message:
+          type: string
+          example: Lowongan disimpan.
+        data:
+          type: object
+          properties:
+            id:
+              type: integer
+            job_id:
+              type: integer
+            saved_at:
+              type: string
+              format: date-time
+    ProfileSectionItem:
+      type: object
+      description: Satu item bagian profil. Field yang muncul bergantung pada bagian (lihat ProfileSectionInput).
+      properties:
+        id:
+          type: integer
+          example: 7
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      additionalProperties: true
+    ProfileSectionInput:
+      description: Isi body sesuai bagian pada path.
+      oneOf:
+      - title: experiences
+        type: object
+        required:
+        - title
+        - company
+        - start_date
+        properties:
+          title:
+            type: string
+            maxLength: 120
+          company:
+            type: string
+            maxLength: 120
+          employment_type:
+            type: string
+            enum: [full-time, part-time, contract, internship, freelance, organization]
+          location:
+            type: string
+            maxLength: 100
+          start_date:
+            type: string
+            pattern: '^\d{4}-\d{2}$'
+            description: Format Y-m, tidak boleh di masa depan
+          is_current:
+            type: boolean
+          end_date:
+            type: string
+            pattern: '^\d{4}-\d{2}$'
+            description: Wajib bila is_current false; tidak boleh sebelum start_date
+          description:
+            type: string
+            maxLength: 2000
+      - title: educations
+        type: object
+        required:
+        - institution
+        - degree
+        properties:
+          institution:
+            type: string
+            maxLength: 150
+          degree:
+            type: string
+            enum: [SMA/SMK, D3, D4, S1, S2, S3, Lainnya]
+          field_of_study:
+            type: string
+            maxLength: 120
+          start_year:
+            type: integer
+            minimum: 1950
+            maximum: 2100
+          end_year:
+            type: integer
+            minimum: 1950
+            maximum: 2100
+            description: Tidak boleh lebih kecil dari start_year
+          grade:
+            type: string
+            maxLength: 20
+          description:
+            type: string
+            maxLength: 1000
+      - title: links
+        type: object
+        required:
+        - label
+        - url
+        properties:
+          label:
+            type: string
+            enum: [linkedin, github, portfolio, website, other]
+          url:
+            type: string
+            format: uri
+            description: Hanya http atau https
+            maxLength: 255
+      - title: achievements
+        type: object
+        required:
+        - kind
+        - title
+        properties:
+          kind:
+            type: string
+            enum: [certification, award, project, other]
+          title:
+            type: string
+            maxLength: 150
+          issuer:
+            type: string
+            maxLength: 120
+          date:
+            type: string
+            pattern: '^\d{4}-\d{2}$'
+          url:
+            type: string
+            format: uri
+            maxLength: 255
+          description:
+            type: string
+            maxLength: 1000
+    ApplicationMessage:
+      type: object
+      properties:
+        id:
+          type: integer
+        kind:
+          type: string
+          enum: [general, interview, document_request, offer, question]
+        body:
+          type: string
+          nullable: true
+        mine:
+          type: boolean
+          description: Pesan ini dikirim oleh pemilik token
+        sender:
+          type: object
+          properties:
+            role:
+              type: string
+              enum: [applicant, recruiter]
+            name:
+              type: string
+            display:
+              type: string
+              example: Tim Rekrutmen PT Maju Bahari
+        attachment:
+          type: object
+          nullable: true
+          properties:
+            name:
+              type: string
+            mime:
+              type: string
+            size:
+              type: integer
+            url:
+              type: string
+        read_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+    CvDocument:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 2
+        name:
+          type: string
+          example: CV Andi 2026
+        size:
+          type: integer
+          description: Ukuran berkas dalam byte
+          example: 84213
+        created_at:
+          type: string
+          format: date-time
     Application:
       type: object
       required:
@@ -2919,6 +3674,10 @@ components:
           type: string
           maxLength: 3000
           example: Saya tertarik dengan posisi Backend Developer.
+        cv_document_id:
+          type: integer
+          minimum: 1
+          description: ID dokumen CV di profil pelamar (GET /profile/cv-documents). Dokumen milik pengguna lain ditolak 422.
     ApplicationStatusInput:
       type: object
       description: Recruiter menandai lamaran sedang ditinjau.

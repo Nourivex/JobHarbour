@@ -60,7 +60,7 @@ $isCanceled = $currentStage === 'canceled' || $status === 'canceled';
                             {{ $idx + 1 }}
                         @endif
                     </div>
-                    <span class="text-[11px] font-medium whitespace-nowrap
+                    <span class="text-[.6875rem] font-medium whitespace-nowrap
                         @if($isCurrent)
                             text-[#C8460B] font-bold
                         @elseif($isPassed)

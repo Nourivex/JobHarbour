@@ -11,7 +11,7 @@ import {
     RefreshCw, RotateCcw, Search, Send, Settings, ShieldAlert, ShieldCheck, ShieldX, Sparkles, Sun, Target, Trash2,
     TrendingUp, Upload, UserRound, Users, X, Archive, Megaphone, KeyRound, Palette,
     ChevronsLeft, ChartColumn, StickyNote, Video, Table2, LayoutList, CalendarCheck, UserCheck, Timer, ListChecks,
-    FilePenLine, MessageSquareText, ScrollText, UserX, Flag, EyeOff, SlidersHorizontal, UserRoundCog, TriangleAlert, Activity, Layers, ArrowUp,
+    FilePenLine, MessageSquareText, ScrollText, UserX, Flag, EyeOff, SlidersHorizontal, UserRoundCog, TriangleAlert, Activity, Layers, ArrowUp, Paperclip, MessagesSquare,
 } from 'lucide';
 import { util } from '../api.js';
 
@@ -25,7 +25,7 @@ const ICONS = {
     RefreshCw, RotateCcw, Search, Send, Settings, ShieldAlert, ShieldCheck, ShieldX, Sparkles, Sun, Target, Trash2,
     TrendingUp, Upload, UserRound, Users, X, Archive, Megaphone, KeyRound, Palette,
     ChevronsLeft, ChartColumn, StickyNote, Video, Table2, LayoutList, CalendarCheck, UserCheck, Timer, ListChecks,
-    FilePenLine, MessageSquareText, ScrollText, UserX, Flag, EyeOff, SlidersHorizontal, UserRoundCog, TriangleAlert, Activity, Layers, ArrowUp,
+    FilePenLine, MessageSquareText, ScrollText, UserX, Flag, EyeOff, SlidersHorizontal, UserRoundCog, TriangleAlert, Activity, Layers, ArrowUp, Paperclip, MessagesSquare,
 };
 
 const toPascal = (name) => name.replace(/(^|-)([a-z0-9])/g, (_, __, c) => c.toUpperCase());
@@ -213,6 +213,7 @@ export function plural(n, word) {
 
 export function formatBytes(n) {
     if (!n) return '';
+    if (n < 1024) return `${n} B`;
     if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
     return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }

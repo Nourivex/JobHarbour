@@ -76,6 +76,7 @@ class Company extends Model
     /** Logo dilayani lewat endpoint API supaya tidak bergantung pada symlink storage publik. */
     public function getLogoUrlAttribute(): ?string
     {
-        return $this->logo_path ? url("/api/companies/{$this->id}/logo").'?v='.$this->updated_at?->timestamp : null;
+        // Alamat relatif agar logo tetap tampil walau host server berbeda dari APP_URL (misalnya server lokal)
+        return $this->logo_path ? "/api/companies/{$this->id}/logo?v=".$this->updated_at?->timestamp : null;
     }
 }

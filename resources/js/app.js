@@ -46,6 +46,11 @@ function bindSessionUI(root = document) {
         el.style.display = loggedIn && user.role === 'applicant' ? '' : 'none';
     });
 
+    // Tamu, recruiter, dan admin (misalnya tautan Beranda yang tidak dipakai pelamar)
+    root.querySelectorAll('[data-jh-not-applicant]').forEach((el) => {
+        el.style.display = loggedIn && user.role === 'applicant' ? 'none' : '';
+    });
+
     root.querySelectorAll('[data-jh-role-recruiter]').forEach((el) => {
         el.style.display = loggedIn && (user.role === 'recruiter' || user.role === 'admin') ? '' : 'none';
     });

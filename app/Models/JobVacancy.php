@@ -81,6 +81,23 @@ class JobVacancy extends Model
     /**
      * Relasi: Lowongan ini dimiliki/diterbitkan oleh satu Recruiter (Belongs-to).
      */
+    /**
+     * Pasang company_logo_url (logo perusahaan milik recruiter pengunggah) ke setiap lowongan.
+     * Satu query untuk semua lowongan; lowongan tanpa perusahaan atau tanpa logo mendapat null.
+     *
+     * @param  iterable<JobVacancy>  $jobs
+     */
+    public static function attachCompanyLogos(iterable $jobs): void
+    {
+        $jobs = collect($jobs);
+        $ownerIds = $jobs->pluck('posted_by')->filter()->unique()->values();
+        $logos = $ownerIds->isEmpty()
+            ? collect()
+            : Company::whereIn('owner_id', $ownerIds)->get()->mapWithKeys(fn (Company $c) => [$c->owner_id => $c->logo_url]);
+
+        $jobs->each(fn (JobVacancy $job) => $job->setAttribute('company_logo_url', $job->posted_by ? $logos->get($job->posted_by) : null));
+    }
+
     public function recruiter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'posted_by');
@@ -109,6 +126,19 @@ class JobVacancy extends Model
     public function isDemoData(): bool
     {
         return (bool) $this->is_demo || $this->verification_status === 'demo_sample';
+    }
+
+    /**
+     * Boleh dilihat publik: dibuka atau sudah ditutup, tidak diturunkan admin,
+     * dan bukan data demo saat admin menyembunyikan data demo.
+     */
+    public function isPubliclyVisible(): bool
+    {
+        if (! in_array($this->status, ['open', 'closed'], true) || $this->moderation_status === 'removed') {
+            return false;
+        }
+
+        return ! ($this->isDemoData() && PlatformSetting::read('hide_demo_jobs'));
     }
 
     /**

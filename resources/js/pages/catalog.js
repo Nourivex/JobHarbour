@@ -1,40 +1,62 @@
-import { jobs, applications, matchmaking, session, util } from '../api.js';
-import { companyTile, icon, rupiah, salaryRange, savedJobs, jobSourceBadge, jobAppliedBadge, EMPLOYMENT_SHORT, scoreCategory } from '../job-ui.js';
+/**
+ * Halaman Lowongan (Portal Pelamar V2).
+ * Semua angka berasal dari API: daftar lowongan dari GET /api/jobs, skor dari matchmaking.calculate
+ * (Weighted Jaccard yang sama dengan backend), simpanan dari /api/saved-jobs.
+ * Jumlah di panel filter dihitung dari lowongan yang sedang dibuka, bukan angka tetap.
+ */
+import { jobs, applications, matchmaking, session, util, toast } from '../api.js';
+import { icon, rupiah, salaryRange, savedJobs, jobSourceBadge, EMPLOYMENT_SHORT, scoreCategory, companyLogo } from '../job-ui.js';
 
 const esc = util.escapeHtml;
+const el = (id) => document.getElementById(id);
 
-// Redirect tautan lama /catalog?job=ID ke halaman detail penuh
-const legacyJob = new URLSearchParams(location.search).get('job');
+// Tautan lama /catalog?job=ID diarahkan ke halaman detail
+const params = new URLSearchParams(location.search);
+const legacyJob = params.get('job');
 if (legacyJob && /^\d+$/.test(legacyJob)) location.replace('/jobs/' + legacyJob);
 
 const user = session.user();
-const isApplicant = session.isLoggedIn() && user && (user.role === 'applicant' || user.role === 'admin');
+const isApplicant = session.isLoggedIn() && user?.role === 'applicant';
 const skills = isApplicant ? (user.skills || []) : [];
+const scored = isApplicant && skills.length > 0;
 
-const params = new URLSearchParams(location.search);
+const SALARY_STEPS = [3000000, 5000000, 8000000, 10000000, 15000000, 20000000, 25000000];
+const SKILL_PREVIEW = 6;
+const MATCH_OPTIONS = [
+    { v: 'excellent', label: 'Sangat cocok', hint: '≥ 80%' },
+    { v: 'good', label: 'Cukup cocok', hint: '50-79%' },
+    { v: 'under', label: 'Belum cocok', hint: '< 50%' },
+];
+
+const lower = (s) => String(s || '').trim().toLowerCase();
+
 const state = {
-    all: [],                 // semua lowongan terbuka (untuk opsi filter & ringkasan)
-    results: [],             // hasil pencarian API saat ini
-    appliedJobIds: new Set(),// ID lowongan yang sudah pernah diajukan pelamar
+    tab: 'all',
+    all: [],          // lowongan terbuka tanpa filter (sumber opsi dan jumlah filter)
+    results: [],      // hasil API untuk kata kunci dan urutan saat ini
+    applied: new Set(),
     search: params.get('search') || '',
-    skill: params.get('skill') || '',
-    sort: isApplicant ? 'match' : 'latest',
+    sort: scored ? 'match' : 'latest',
     match: new Set(),
     types: new Set(params.get('employment_type') ? [params.get('employment_type')] : []),
-    cities: new Set(params.get('location') ? [params.get('location').toLowerCase()] : []),
-    cityQuery: '',
-    salary: 0,
-    salaryMin: 0,
-    salaryMax: 0,
+    city: lower(params.get('location')),
+    salMin: 0,
+    salMax: 0,
+    skills: new Set(params.get('skill') ? [lower(params.get('skill'))] : []),
+    skillQuery: '',
+    skillMore: false,
+    loading: true,
+    error: false,
+    drawer: false,
+    savedError: false,
+    animate: false,   // kartu masuk berurutan pada render berikutnya (setelah filter, cari, atau ganti tab)
 };
-
-const el = (id) => document.getElementById(id);
 
 function withMatch(list) {
     return list.map((job) => {
-        if (!isApplicant) return { ...job, _match: null };
+        if (!scored) return { ...job, _m: null };
         const m = matchmaking.calculate(skills, job.requirements || []);
-        return { ...job, _match: { ...m, score: Math.round(m.score) } };
+        return { ...job, _m: { score: Math.round(m.score), matched: m.matched_skills.map(lower) } };
     });
 }
 
@@ -43,360 +65,560 @@ async function fetchJobs(query = {}) {
     return withMatch(Array.isArray(res.data) ? res.data : []);
 }
 
-// ------------------------------------------------------------------ ringkasan header
-function renderSummary() {
-    const box = el('catalog-summary');
-    if (!box) return;
-    const total = state.all.length;
-    if (isApplicant) {
-        const scores = state.all.map((j) => j._match.score);
-        const top = scores.length ? Math.max(...scores) : 0;
-        const excellent = scores.filter((s) => s >= 80).length;
-        const good = scores.filter((s) => s >= 50 && s < 80).length;
-        const cat = scoreCategory(top);
-        const deg = Math.round((top / 100) * 360);
-        box.innerHTML = `
-            <div class="flex items-center gap-3 pr-6 sm:border-r sm:border-[#E2E7ED] dark:sm:border-[#243045]">
-                <span class="score-ring w-14 h-14" style="--deg:${deg}deg;--ring:${cat.color}"><span class="text-sm font-extrabold text-[#0B1B2B] num-tabular">${top}%</span></span>
-                <span><b class="block text-sm text-[#0B1B2B]">Skor tertinggimu</b><span class="text-[13px] text-[#627080]">dari ${skills.length} skill di profil</span></span>
-            </div>
-            ${statItem(excellent, 'Sangat Cocok', 'target', 'text-[#C8460B]')}
-            ${statItem(good, 'Cukup Cocok', 'layers', 'text-[#1B65A6]')}
-            ${statItem(total, 'Total Lowongan', 'briefcase', 'text-[#0C2238] dark:text-[#8CC8F2]')}
-        `;
-    } else {
-        const companies = new Set(state.all.map((j) => j.company)).size;
-        const cities = new Set(state.all.map((j) => (j.location || '').toLowerCase())).size;
-        box.innerHTML = `
-            ${statItem(total, 'Total Lowongan', 'briefcase', 'text-[#0C2238] dark:text-[#8CC8F2]')}
-            ${statItem(companies, 'Perusahaan', 'building', 'text-[#1B65A6]')}
-            ${statItem(cities, 'Kota', 'pin', 'text-[#C8460B]')}
-            ${session.isLoggedIn() ? '' : `<a href="/login?next=${encodeURIComponent('/catalog')}" class="btn-press inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-orange-harbour hover:bg-orange-harbour-hover text-white text-sm font-semibold">Masuk untuk lihat skor ${icon('arrow')}</a>`}
-        `;
-    }
-}
+// ------------------------------------------------------------------ data turunan
+const cityKey = (j) => lower(j.location);
+const reqNames = (j) => (j.requirements || []).map((r) => util.skillName(r)).filter(Boolean);
 
-function statItem(value, label, iconName, colorClass) {
-    const paths = {
-        target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
-        layers: '<path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/>',
-        briefcase: '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
-        building: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M8 10h.01M16 10h.01M12 10h.01M8 14h.01M16 14h.01M12 14h.01"/>',
-        pin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+function facets() {
+    const count = (fn) => {
+        const m = new Map();
+        state.all.forEach((j) => fn(j).forEach(([k, name]) => {
+            if (!k) return;
+            const cur = m.get(k);
+            m.set(k, { name: cur?.name || name, n: (cur?.n || 0) + 1 });
+        }));
+        return m;
     };
-    return `
-        <div class="flex items-center gap-2.5">
-            <svg class="w-6 h-6 shrink-0 ${colorClass}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[iconName]}</svg>
-            <span><b class="block text-xl leading-none font-extrabold font-heading text-[#0B1B2B] num-tabular">${value}</b><span class="text-[13px] text-[#627080]">${label}</span></span>
-        </div>`;
+    const cities = count((j) => [[cityKey(j), (j.location || '').trim()]]);
+    const types = count((j) => [[j.employment_type, EMPLOYMENT_SHORT[j.employment_type] || j.employment_type]]);
+    // Satu lowongan dihitung sekali per skill walau ditulis dua kali
+    const skillMap = count((j) => [...new Map(reqNames(j).map((s) => [lower(s), s])).entries()]);
+    const byCount = (m) => [...m.entries()].sort((a, b) => b[1].n - a[1].n || a[1].name.localeCompare(b[1].name, 'id'));
+    return { cities: byCount(cities), types, skills: byCount(skillMap) };
 }
 
-// ------------------------------------------------------------------ opsi filter dari data
-function renderFilterOptions() {
-    const typeCounts = new Map();
-    const cityCounts = new Map();
-    state.all.forEach((j) => {
-        typeCounts.set(j.employment_type, (typeCounts.get(j.employment_type) || 0) + 1);
-        const key = (j.location || '').toLowerCase();
-        if (key) cityCounts.set(key, { name: j.location, n: (cityCounts.get(key)?.n || 0) + 1 });
-    });
-    el('filter-types').innerHTML = [...typeCounts.entries()].map(([t, n]) => `
-        <label class="filter-option"><input type="checkbox" name="type" value="${esc(t)}" ${state.types.has(t) ? 'checked' : ''}> <span>${esc(EMPLOYMENT_SHORT[t] || t)}</span><span class="filter-count">${n}</span></label>
-    `).join('') || '<p class="text-sm text-[#627080]">-</p>';
-
-    const filteredCities = [...cityCounts.entries()].filter(([key, c]) => {
-        if (!state.cityQuery) return true;
-        return c.name.toLowerCase().includes(state.cityQuery.toLowerCase());
-    });
-
-    el('filter-cities').innerHTML = filteredCities.map(([key, c]) => `
-        <label class="filter-option"><input type="checkbox" name="city" value="${esc(key)}" ${state.cities.has(key) ? 'checked' : ''}> <span>${esc(c.name)}</span><span class="filter-count">${c.n}</span></label>
-    `).join('') || '<p class="text-xs text-[#627080] py-1.5">Tidak ada kota yang cocok</p>';
-
-    if (isApplicant) el('filter-match-group')?.classList.remove('hidden');
+function filterCount() {
+    return state.types.size + state.match.size + state.skills.size + (state.city ? 1 : 0) + (state.salMin || state.salMax ? 1 : 0);
 }
 
-// ------------------------------------------------------------------ penyaringan & urutan
-function filtered() {
-    let list = state.results.filter((j) => {
+/** Batas gaji yang dipilih; bila minimum lebih besar dari maksimum, keduanya ditukar. */
+function salaryBounds() {
+    const a = state.salMin;
+    const b = state.salMax;
+    return a && b && a > b ? [b, a] : [a, b];
+}
+
+function salaryOk(j) {
+    const [min, max] = salaryBounds();
+    if (!min && !max) return true;
+    const lo = Number(j.salary_min || j.salary_max || 0);
+    const hi = Number(j.salary_max || j.salary_min || 0);
+    if (!lo && !hi) return false;
+    if (min && hi < min) return false;
+    if (max && lo > max) return false;
+    return true;
+}
+
+function applyFilters(list) {
+    let out = list.filter((j) => {
         if (state.types.size && !state.types.has(j.employment_type)) return false;
-        if (state.cities.size && !state.cities.has((j.location || '').toLowerCase())) return false;
-        if (state.salary && Number(j.salary_max || j.salary_min || 0) < state.salary) return false;
-        if (state.salaryMin && Number(j.salary_max || j.salary_min || 0) < state.salaryMin) return false;
-        if (state.salaryMax && Number(j.salary_min || j.salary_max || 0) > state.salaryMax) return false;
-        if (state.match.size && j._match && !state.match.has(scoreCategory(j._match.score).key)) return false;
+        if (state.city && cityKey(j) !== state.city) return false;
+        if (!salaryOk(j)) return false;
+        if (state.skills.size && !reqNames(j).some((s) => state.skills.has(lower(s)))) return false;
+        if (state.match.size && j._m && !state.match.has(scoreCategory(j._m.score).key)) return false;
         return true;
     });
-    if (state.sort === 'match' && isApplicant) list = [...list].sort((a, b) => b._match.score - a._match.score);
-    return list;
+    if (state.sort === 'match' && scored) out = [...out].sort((a, b) => b._m.score - a._m.score);
+    return out;
 }
 
-function renderList() {
-    const list = filtered();
-    const listEl = el('catalog-list');
-    el('catalog-count').textContent = `${list.length} lowongan ditemukan`;
-    el('catalog-empty').classList.toggle('hidden', list.length > 0);
-    listEl.innerHTML = list.map(card).join('');
-    renderChips();
-    const activeCount = state.types.size + state.cities.size + state.match.size + (state.salary ? 1 : 0) + (state.salaryMin ? 1 : 0) + (state.salaryMax ? 1 : 0);
-    const counter = el('filter-active-count');
-    counter.textContent = `${activeCount} aktif`;
-    counter.classList.toggle('hidden', !activeCount);
-    const toggleCount = el('filter-toggle-count');
-    toggleCount.textContent = activeCount;
-    toggleCount.classList.toggle('hidden', !activeCount);
-    el('filter-result-count').textContent = `${list.length} lowongan`;
-    // Animasi masuk hanya saat daftar pertama kali tampil, bukan setiap filter berubah
-    if (!state.animated) {
-        state.animated = true;
-        [...listEl.children].forEach((c, i) => {
-            c.style.setProperty('--d', `${Math.min(i, 6) * 40}ms`);
-            c.classList.add('hero-in');
-        });
-    }
+/** Alamat halaman ikut filter utama, supaya bisa dimuat ulang dan dibagikan. */
+function syncUrl() {
+    const q = new URLSearchParams();
+    if (state.search) q.set('search', state.search);
+    if (state.city) q.set('location', state.city);
+    if (state.types.size === 1) q.set('employment_type', [...state.types][0]);
+    if (state.skills.size === 1) q.set('skill', [...state.skills][0]);
+    const next = location.pathname + (q.toString() ? `?${q}` : '');
+    if (next !== location.pathname + location.search) history.replaceState(null, '', next);
 }
 
-function card(job) {
+// ------------------------------------------------------------------ kartu
+function scoreBadge(m) {
+    if (!m) return '';
+    const cat = scoreCategory(m.score);
+    const tone = m.score >= 80 ? 'is-hi' : m.score >= 50 ? 'is-mid' : 'is-low';
+    return `<span class="cat-score ${tone}" title="${esc(cat.label)}" aria-label="Skor kecocokan ${m.score} persen, ${esc(cat.label)}">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" class="t"/>${m.score > 0 ? `<circle cx="10" cy="10" r="8" class="v" pathLength="100" style="stroke-dasharray:${m.score} 100"/>` : ''}</svg>${m.score}% Cocok</span>`;
+}
+
+function tags(job) {
+    const reqs = reqNames(job);
+    if (!reqs.length) return '';
+    const hits = job._m ? job._m.matched : [];
+    const shown = reqs.slice(0, 5).map((s) => {
+        const hit = hits.includes(lower(s));
+        return `<span class="cat-tag${hit ? ' is-hit' : ''}">${hit ? icon('check') : ''}${esc(s)}</span>`;
+    }).join('');
+    const more = reqs.length > 5 ? `<span class="cat-tag is-more">+${reqs.length - 5}</span>` : '';
+    return `<div class="cat-tags" aria-label="Skill yang diminta${scored ? ', yang bertanda centang sudah ada di profilmu' : ''}">${shown}${more}</div>`;
+}
+
+function saveButton(jobId) {
+    const on = savedJobs.has(jobId);
+    return `<button type="button" class="cat-save" data-save="${Number(jobId)}" aria-pressed="${on}" aria-label="${on ? 'Hapus dari tersimpan' : 'Simpan lowongan'}" title="${on ? 'Hapus dari tersimpan' : 'Simpan lowongan'}">${icon('bookmark')}</button>`;
+}
+
+function card(job, i = 0) {
     const salary = salaryRange(job);
-    const reqs = job.requirements || [];
-    const saved = savedJobs.has(job.id);
-    const applied = state.appliedJobIds.has(Number(job.id));
-    let badge = '';
-    if (job._match && job._match.score === 0) {
-        badge = '<span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-[#F4F6F8] text-[#627080]">Belum cocok</span>';
-    } else if (job._match) {
-        const cat = scoreCategory(job._match.score);
-        badge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-bold" style="background:${cat.soft};color:${cat.color}">
-            <span class="w-3.5 h-3.5 rounded-full flex items-center justify-center text-white" style="background:${cat.color}">${icon('check', 'w-2 h-2')}</span>
-            ${job._match.score}% Match</span>`;
-    }
+    const applied = state.applied.has(Number(job.id));
+    const posted = job.published_at || job.created_at;
+    const badges = [
+        applied ? `<span class="ap-badge ap-badge-ok">${icon('check', 'w-3 h-3')}Sudah dilamar</span>` : '',
+        job.status === 'closed' ? '<span class="ap-badge ap-badge-mute">Ditutup</span>' : '',
+        jobSourceBadge(job),
+    ].join('');
     return `
-        <article class="job-row group relative bg-white rounded-2xl border border-[#E2E7ED] p-4 sm:p-5 flex flex-col md:flex-row items-stretch md:items-start gap-4 sm:gap-5 transition-all">
-            <div class="flex items-start gap-4 flex-1 min-w-0">
-                ${companyTile(job.company)}
-                <div class="flex-1 min-w-0">
-                    <div class="flex flex-wrap items-center gap-2 mb-2">
-                        ${jobSourceBadge(job)}
-                        ${jobAppliedBadge(applied)}
-                        ${badge || ''}
+        <article class="cat-card" style="--i:${i}">
+            ${companyLogo(job, 'cat-logo')}
+            <div class="cat-card-body">
+                <div class="cat-card-top">
+                    <div class="min-w-0">
+                        <h3 class="cat-card-title"><a href="/jobs/${Number(job.id)}">${esc(job.title)}</a></h3>
+                        <p class="cat-card-co">${esc(job.company || '')}</p>
                     </div>
-                    <h3 class="text-base sm:text-lg font-extrabold font-heading leading-snug text-[#0B1B2B]">
-                        <a href="/jobs/${job.id}" class="job-row-link after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none hover:text-[#C8460B] transition-colors">${esc(job.title)}</a>
-                    </h3>
-                    <p class="mt-1 text-sm sm:text-[15px] font-medium text-[#3D4B5C]">${esc(job.company)}</p>
-                    <p class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-[#627080]">
-                        <span class="inline-flex items-center gap-1.5">${icon('pin', 'w-4 h-4 text-[#8C98A8]')} ${esc(job.location || '-')}</span>
-                        <span class="inline-flex items-center gap-1.5">${icon('briefcase', 'w-4 h-4 text-[#8C98A8]')} ${esc(EMPLOYMENT_SHORT[job.employment_type] || job.employment_type || '-')}</span>
-                        <span class="inline-flex items-center gap-1.5">${icon('clock', 'w-4 h-4 text-[#8C98A8]')} ${esc(util.timeAgo(job.created_at))}</span>
-                    </p>
-                    ${reqs.length > 0 ? `
-                        <div class="mt-3 flex flex-wrap items-center gap-1.5">
-                            ${reqs.slice(0, 3).map((r) => `<span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#F4F6F8] text-[#3D4B5C] border border-[#E2E7ED]">${esc(util.skillName(r))}</span>`).join('')}
-                            ${reqs.length > 3 ? `<span class="px-2 py-1 rounded-lg text-xs font-semibold bg-[#F4F6F8] text-[#627080] border border-[#E2E7ED]">+${reqs.length - 3}</span>` : ''}
-                        </div>
-                    ` : ''}
+                    ${scoreBadge(job._m)}
                 </div>
+                <ul class="cat-meta">
+                    ${job.location ? `<li>${icon('pin')}${esc(job.location)}</li>` : ''}
+                    ${job.employment_type ? `<li>${icon('briefcase')}${esc(EMPLOYMENT_SHORT[job.employment_type] || job.employment_type)}</li>` : ''}
+                    ${posted ? `<li>${icon('clock')}Diposting ${esc(util.formatDate(posted))}</li>` : ''}
+                </ul>
+                <div class="cat-card-row">
+                    <p class="cat-salary">${salary ? `${salary} <span>/ bulan</span>` : '<span>Gaji tidak dicantumkan</span>'}</p>
+                    ${saveButton(job.id)}
+                </div>
+                ${tags(job)}
+                ${badges.trim() ? `<div class="cat-badges">${badges}</div>` : ''}
             </div>
+        </article>`;
+}
 
-            <div class="md:w-52 shrink-0 flex md:flex-col justify-between md:items-end items-center border-t md:border-t-0 pt-3 md:pt-0 border-[#F0F3F6] gap-3">
-                <div class="flex md:flex-col md:items-end items-center gap-2">
-                    <p class="text-sm sm:text-[15px] font-semibold text-right">
-                        ${salary ? `<b class="text-[#C8460B] num-tabular font-bold">${salary}</b> <span class="text-xs text-[#627080] font-normal">/ bulan</span>` : '<span class="text-xs text-[#8C98A8]">Gaji tidak dicantumkan</span>'}
-                    </p>
+function unavailableCard(item) {
+    const j = item.job || {};
+    return `
+        <article class="cat-card is-gone">
+            ${companyLogo(j, 'cat-logo')}
+            <div class="cat-card-body">
+                <div class="cat-card-top">
+                    <div class="min-w-0">
+                        <h3 class="cat-card-title">${esc(j.title || 'Lowongan')}</h3>
+                        <p class="cat-card-co">${esc(j.company || '')}</p>
+                    </div>
+                    <span class="ap-badge ap-badge-mute">Tidak tersedia lagi</span>
                 </div>
-                <div class="relative z-10 flex items-center gap-2">
-                    <button type="button" data-save-job="${job.id}" aria-pressed="${saved}" aria-label="${saved ? 'Hapus dari tersimpan' : 'Simpan lowongan'}" class="save-btn w-9 h-9 rounded-lg flex items-center justify-center text-[#627080] hover:text-[#C8460B] hover:bg-[#F4F6F8] transition-colors cursor-pointer">${icon('bookmark', 'w-4 h-4')}</button>
-                    <span class="row-arrow w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center border border-[#E2E7ED] text-[#0B1B2B] group-hover:border-[#C8460B] group-hover:bg-[#C8460B] group-hover:text-white transition-all" aria-hidden="true">${icon('arrow', 'w-4 h-4')}</span>
+                <div class="cat-card-row">
+                    <p class="ap-fine m-0">Lowongan ini sudah tidak tampil di katalog.</p>
+                    <button type="button" class="ap-btn ap-btn-ghost ap-btn-sm" data-save="${Number(item.job_id)}" aria-pressed="true">${icon('trash')}Hapus</button>
                 </div>
             </div>
         </article>`;
 }
 
-function renderChips() {
-    const chips = [];
-    if (state.search) chips.push({ label: `"${state.search}"`, clear: () => { state.search = ''; el('catalog-search').value = ''; return true; } });
-    if (state.skill) chips.push({ label: `Skill: ${state.skill}`, clear: () => { state.skill = ''; return true; } });
-    if (state.salary) {
-        chips.push({ label: `>= Rp${(state.salary / 1000000).toLocaleString('id-ID')} jt`, clear: () => {
-            state.salary = 0;
-            const all = document.querySelector('#catalog-filters input[name="salary"][value="0"]');
-            if (all) all.checked = true;
-            return false;
-        } });
-    }
-    if (state.salaryMin) {
-        chips.push({ label: `Min Rp${(state.salaryMin / 1000000).toLocaleString('id-ID')} jt`, clear: () => {
-            state.salaryMin = 0;
-            const inp = el('filter-salary-min');
-            if (inp) inp.value = '';
-            return false;
-        } });
-    }
-    if (state.salaryMax) {
-        chips.push({ label: `Maks Rp${(state.salaryMax / 1000000).toLocaleString('id-ID')} jt`, clear: () => {
-            state.salaryMax = 0;
-            const inp = el('filter-salary-max');
-            if (inp) inp.value = '';
-            return false;
-        } });
-    }
-    state.cities.forEach((c) => {
-        chips.push({ label: `Kota: ${c.toUpperCase()}`, clear: () => {
-            state.cities.delete(c);
-            renderFilterOptions();
-            return false;
-        } });
-    });
-
-    el('catalog-active-chips').innerHTML = chips.map((c, i) => `
-        <button type="button" data-chip="${i}" class="inline-flex items-center gap-1.5 h-7 px-3 rounded-full text-xs font-semibold bg-[#0C2238] text-white cursor-pointer hover:bg-[#133150]">
-            ${esc(c.label)} <span aria-hidden="true">&times;</span><span class="sr-only">hapus</span>
-        </button>`).join('');
-    el('catalog-active-chips').querySelectorAll('[data-chip]').forEach((b) => {
-        b.addEventListener('click', () => {
-            const needsReload = chips[b.dataset.chip].clear();
-            if (needsReload) reload();
-            else renderList();
-        });
-    });
+// ------------------------------------------------------------------ panel filter
+function check(group, value, label, n, on, extra = '') {
+    const off = n === 0 && !on;
+    return `<label class="cat-opt${off ? ' is-off' : ''}"><input type="checkbox" data-f="${group}" value="${esc(value)}" ${on ? 'checked' : ''} ${off ? 'disabled' : ''}><span>${label}${extra}</span>${n === null ? '' : `<span class="n">${n}</span>`}</label>`;
 }
 
-// ------------------------------------------------------------------ pemuatan
+function skillListHtml(f) {
+    const q = lower(state.skillQuery);
+    const list = f.skills.filter(([k, s]) => !q || k.includes(q) || lower(s.name).includes(q));
+    // Skill yang sedang dipilih selalu tampil walau di luar daftar pendek
+    const chosen = list.filter(([k]) => state.skills.has(k));
+    const rest = list.filter(([k]) => !state.skills.has(k));
+    const open = state.skillMore || q;
+    const visible = [...chosen, ...(open ? rest : rest.slice(0, Math.max(SKILL_PREVIEW - chosen.length, 0)))];
+    if (!list.length) return `<p class="ap-fine m-0">${q ? 'Tidak ada skill dengan kata itu.' : 'Belum ada data skill.'}</p>`;
+    const hidden = list.length - visible.length;
+    return visible.map(([k, s]) => check('skill', k, esc(s.name), s.n, state.skills.has(k))).join('')
+        + (q ? '' : hidden > 0
+            ? `<button type="button" class="cat-more" data-skill-more aria-expanded="false">Lihat ${hidden} lainnya ${icon('chevdown')}</button>`
+            : state.skillMore && list.length > SKILL_PREVIEW ? `<button type="button" class="cat-more is-open" data-skill-more aria-expanded="true">Tampilkan lebih sedikit ${icon('chevdown')}</button>` : '');
+}
+
+function salaryOptions(selected, emptyLabel) {
+    return `<option value="0">${emptyLabel}</option>`
+        + SALARY_STEPS.map((v) => `<option value="${v}" ${selected === v ? 'selected' : ''}>${rupiah(v)}</option>`).join('');
+}
+
+function filtersHtml(where) {
+    const f = facets();
+    const matchCounts = new Map();
+    state.all.forEach((j) => j._m && matchCounts.set(scoreCategory(j._m.score).key, (matchCounts.get(scoreCategory(j._m.score).key) || 0) + 1));
+    const typeKeys = Object.keys(EMPLOYMENT_SHORT);
+    [...f.types.keys()].forEach((k) => { if (!typeKeys.includes(k)) typeKeys.push(k); });
+    return `
+        ${scored ? `<fieldset class="cat-group"><legend>Tingkat Kecocokan</legend>
+            ${MATCH_OPTIONS.map((o) => check('match', o.v, esc(o.label), matchCounts.get(o.v) || 0, state.match.has(o.v), ` <small>${esc(o.hint)}</small>`)).join('')}
+        </fieldset>` : ''}
+        <fieldset class="cat-group"><legend>Tipe Pekerjaan</legend>
+            ${typeKeys.map((k) => check('type', k, esc(EMPLOYMENT_SHORT[k] || k), f.types.get(k)?.n || 0, state.types.has(k))).join('')}
+        </fieldset>
+        <div class="cat-group">
+            <label class="cat-legend" for="cat-city-${where}">Lokasi</label>
+            <div class="cat-selectwrap">
+                <select id="cat-city-${where}" data-f="city" class="ap-select">
+                    <option value="">Semua lokasi</option>
+                    ${f.cities.map(([k, c]) => `<option value="${esc(k)}" ${state.city === k ? 'selected' : ''}>${esc(c.name)} (${c.n})</option>`).join('')}
+                </select>
+            </div>
+        </div>
+        <fieldset class="cat-group"><legend>Rentang Gaji <small>(per bulan)</small></legend>
+            <div class="cat-range">
+                <select data-f="salmin" class="ap-select" aria-label="Gaji minimum">${salaryOptions(state.salMin, 'Min')}</select>
+                <select data-f="salmax" class="ap-select" aria-label="Gaji maksimum">${salaryOptions(state.salMax, 'Maks')}</select>
+            </div>
+            ${state.salMin || state.salMax ? '<p class="ap-fine mt-1.5 mb-0">Lowongan tanpa info gaji tidak ikut ditampilkan.</p>' : ''}
+        </fieldset>
+        <fieldset class="cat-group"><legend>Keahlian</legend>
+            <label class="cat-skillq">${icon('search')}<input type="search" data-f="skillq" value="${esc(state.skillQuery)}" placeholder="Cari keahlian" aria-label="Cari keahlian" autocomplete="off"></label>
+            <div data-skill-list>${skillListHtml(f)}</div>
+        </fieldset>`;
+}
+
+function renderSideFilters() {
+    el('cat-filters').innerHTML = filtersHtml('side');
+}
+
+function drawerHtml() {
+    const resultN = applyFilters(state.results).length;
+    return `
+        <div class="ap-overlay" data-fclose></div>
+        <aside class="ap-drawer" role="dialog" aria-modal="true" aria-labelledby="cat-ftitle">
+            <span class="ap-grab"></span>
+            <div class="ap-drawer-head">
+                <h2 id="cat-ftitle" class="flex-1">Filter lowongan</h2>
+                <button type="button" class="ap-icon-btn" data-fclose id="cat-fclose" aria-label="Tutup filter">${icon('x')}</button>
+            </div>
+            <div class="ap-drawer-body cat-filters" data-drawer-filters>${filtersHtml('sheet')}</div>
+            <div class="ap-drawer-foot">
+                <button type="button" class="ap-btn ap-btn-secondary" data-freset>Reset</button>
+                <button type="button" class="ap-btn ap-btn-primary" data-fclose data-fcount>Tampilkan ${resultN} lowongan</button>
+            </div>
+        </aside>`;
+}
+
+function setDrawer(open) {
+    state.drawer = open;
+    const layer = el('cat-layer');
+    if (!open) {
+        layer.innerHTML = '';
+        document.body.classList.remove('ap-lock');
+        el('cat-filter-btn').focus();
+        return;
+    }
+    layer.innerHTML = drawerHtml();
+    document.body.classList.add('ap-lock');
+    el('cat-fclose')?.focus();
+}
+
+// ------------------------------------------------------------------ render
+function activeChips() {
+    const f = facets();
+    const chips = [];
+    state.match.forEach((v) => chips.push(['match', v, MATCH_OPTIONS.find((o) => o.v === v)?.label || v]));
+    state.types.forEach((v) => chips.push(['type', v, EMPLOYMENT_SHORT[v] || v]));
+    if (state.city) chips.push(['city', state.city, f.cities.find(([k]) => k === state.city)?.[1].name || state.city]);
+    const [min, max] = salaryBounds();
+    if (min || max) {
+        const label = min && max ? `${rupiah(min)} - ${rupiah(max)}` : min ? `Mulai ${rupiah(min)}` : `Sampai ${rupiah(max)}`;
+        chips.push(['salary', '', label]);
+    }
+    state.skills.forEach((v) => chips.push(['skill', v, f.skills.find(([k]) => k === v)?.[1].name || v]));
+    return chips;
+}
+
+function renderMeta() {
+    const n = filterCount();
+    const badge = el('cat-filter-n');
+    badge.hidden = !n;
+    badge.textContent = String(n);
+    document.querySelectorAll('[data-freset]').forEach((b) => { if (b.closest('.cat-side')) b.hidden = !n; });
+    const box = el('cat-active');
+    const chips = state.tab === 'all' ? activeChips() : [];
+    box.hidden = !chips.length;
+    box.innerHTML = chips.map(([g, v, label]) => `<button type="button" class="cat-chip" data-rm="${g}" data-v="${esc(v)}" aria-label="Hapus filter ${esc(label)}">${esc(label)}${icon('x')}</button>`).join('')
+        + (chips.length > 1 ? '<button type="button" class="cat-chip-clear" data-reset>Hapus semua</button>' : '');
+}
+
+function renderTabs() {
+    const saved = el('cat-tab-saved');
+    saved.hidden = !isApplicant;
+    el('cat-tab-all').setAttribute('aria-selected', String(state.tab === 'all'));
+    saved.setAttribute('aria-selected', String(state.tab === 'saved'));
+    el('cat-n-all').textContent = state.loading ? '' : String(state.all.length);
+    el('cat-n-saved').textContent = savedJobs.loaded ? String(savedJobs.ids.size) : '';
+}
+
+function renderHero() {
+    const sel = el('cat-hero-city');
+    const f = facets();
+    sel.innerHTML = '<option value="">Semua lokasi</option>' + f.cities.map(([k, c]) => `<option value="${esc(k)}" ${state.city === k ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
+    const companies = new Set(state.all.map((j) => lower(j.company)).filter(Boolean)).size;
+    el('cat-stats').innerHTML = state.all.length
+        ? `<span><b>${state.all.length}</b> lowongan dibuka</span><span><b>${companies}</b> perusahaan</span><span><b>${f.cities.length}</b> kota</span>`
+        : '';
+}
+
+function render() {
+    renderTabs();
+    renderMeta();
+    const list = el('cat-list');
+    // Animasi masuk hanya setelah isi daftar berubah, bukan saat simpan atau render ulang biasa
+    list.classList.remove('is-anim');
+    if (state.animate && !state.loading) { void list.offsetWidth; list.classList.add('is-anim'); state.animate = false; }
+    const count = el('cat-count');
+    document.querySelectorAll('[data-all-only]').forEach((x) => { x.hidden = state.tab !== 'all'; });
+
+    if (state.error) {
+        count.textContent = '';
+        list.innerHTML = `<div class="ap-alert" role="alert">${icon('alert')}<span>Lowongan gagal dimuat. Periksa koneksi, lalu coba lagi.</span><button type="button" data-retry>Coba lagi</button></div>`;
+        return;
+    }
+    if (state.loading) return;
+    el('cat-root').setAttribute('aria-busy', 'false');
+
+    if (state.tab === 'saved') {
+        if (state.savedError) {
+            count.textContent = '';
+            list.innerHTML = `<div class="ap-alert" role="alert">${icon('alert')}<span>Lowongan tersimpan gagal dimuat. Muat ulang halaman untuk mencoba lagi.</span></div>`;
+            return;
+        }
+        const items = savedJobs.items;
+        count.textContent = `${items.length} lowongan tersimpan`;
+        if (!items.length) {
+            list.innerHTML = `<div class="ap-empty">${icon('bookmark', 'w-6 h-6')}<b>Belum ada lowongan tersimpan</b><span>Tekan ikon simpan di kartu lowongan untuk mengumpulkannya di sini.</span><button type="button" class="ap-btn ap-btn-secondary ap-btn-sm" data-goto-all>Lihat semua lowongan</button></div>`;
+            return;
+        }
+        list.innerHTML = withMatch(items.filter((i) => i.available).map((i) => i.job)).map((j, i) => card(j, i)).join('')
+            + items.filter((i) => !i.available).map(unavailableCard).join('');
+        return;
+    }
+
+    const shown = applyFilters(state.results);
+    count.innerHTML = shown.length === state.results.length
+        ? `<b>${shown.length}</b> lowongan tersedia`
+        : `<b>${shown.length}</b> dari ${state.results.length} lowongan`;
+    if (!shown.length) {
+        const filtered = filterCount() || state.search;
+        list.innerHTML = filtered
+            ? `<div class="ap-empty">${icon('search', 'w-6 h-6')}<b>Tidak ada lowongan yang cocok</b><span>Coba kata kunci lain atau kurangi filter.</span><button type="button" class="ap-btn ap-btn-secondary ap-btn-sm" data-reset>Hapus semua filter</button></div>`
+            : `<div class="ap-empty">${icon('briefcase', 'w-6 h-6')}<b>Belum ada lowongan yang dibuka</b><span>Lowongan baru akan tampil di sini setelah recruiter menerbitkannya.</span></div>`;
+        return;
+    }
+    list.innerHTML = shown.map((j, i) => card(j, i)).join('');
+}
+
+/** Filter berubah: daftar, panel lain, dan alamat ikut diperbarui. */
+function filtersChanged(source) {
+    state.animate = true;
+    render();
+    syncUrl();
+    if (source !== 'side') renderSideFilters();
+    const sheet = el('cat-layer').querySelector('[data-drawer-filters]');
+    if (sheet && source !== 'sheet') sheet.innerHTML = filtersHtml('sheet');
+    const fc = el('cat-layer').querySelector('[data-fcount]');
+    if (fc) fc.textContent = `Tampilkan ${applyFilters(state.results).length} lowongan`;
+    const hero = el('cat-hero-city');
+    if (hero.value !== state.city) hero.value = state.city;
+}
+
+// ------------------------------------------------------------------ data
 async function reload() {
     const apiSort = state.sort === 'match' ? 'latest' : state.sort;
     try {
-        state.results = await fetchJobs({ search: state.search, skill: state.skill, sort: apiSort });
-        el('catalog-error').classList.add('hidden');
-        renderList();
+        state.results = await fetchJobs({ search: state.search, sort: apiSort });
+        state.error = false;
     } catch (err) {
         console.error(err);
-        el('catalog-list').innerHTML = '';
-        el('catalog-error').classList.remove('hidden');
-        el('catalog-count').textContent = '';
+        state.error = true;
     }
+    state.loading = false;
+    state.animate = true;
+    render();
+    syncUrl();
 }
 
 function resetFilters() {
     state.match.clear();
     state.types.clear();
-    state.cities.clear();
-    state.salary = 0;
-    state.salaryMin = 0;
-    state.salaryMax = 0;
-    state.cityQuery = '';
-    const sMin = el('filter-salary-min');
-    if (sMin) sMin.value = '';
-    const sMax = el('filter-salary-max');
-    if (sMax) sMax.value = '';
-    const cSearch = el('filter-city-search');
-    if (cSearch) cSearch.value = '';
-    document.querySelectorAll('#catalog-filters input[type="checkbox"]').forEach((i) => { i.checked = false; });
-    const all = document.querySelector('#catalog-filters input[name="salary"][value="0"]');
-    if (all) all.checked = true;
-    renderFilterOptions();
-    renderList();
+    state.skills.clear();
+    state.city = '';
+    state.salMin = 0;
+    state.salMax = 0;
+    state.skillQuery = '';
 }
 
-/** Panel filter di ponsel dan tablet: dibuka sebagai panel bawah, ditutup lewat tombol, latar, atau Escape. */
-function initMobileFilters() {
-    const panel = el('filter-panel');
-    const backdrop = el('filter-backdrop');
-    const toggle = el('filter-toggle');
-    const sheet = ['fixed', 'inset-x-0', 'bottom-0', 'z-50', 'max-h-[85vh]', 'overflow-y-auto', 'rounded-t-2xl'];
-    const setOpen = (open) => {
-        panel.classList.toggle('hidden', !open);
-        sheet.forEach((c) => panel.classList.toggle(c, open));
-        backdrop.classList.toggle('hidden', !open);
-        document.body.classList.toggle('overflow-hidden', open);
-        toggle.setAttribute('aria-expanded', String(open));
-        if (open) panel.querySelector('summary, input')?.focus();
-        else toggle.focus();
-    };
-    toggle.addEventListener('click', () => setOpen(true));
-    document.querySelectorAll('[data-filter-close]').forEach((b) => b.addEventListener('click', () => setOpen(false)));
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') setOpen(false);
-    });
-    // Saat layar dilebarkan ke desktop, kembalikan sidebar ke bentuk biasa
-    window.matchMedia('(min-width: 1024px)').addEventListener('change', (m) => {
-        if (m.matches && toggle.getAttribute('aria-expanded') === 'true') setOpen(false);
-    });
+function resetAll() {
+    resetFilters();
+    const hadSearch = !!state.search;
+    state.search = '';
+    el('cat-search').value = '';
+    filtersChanged();
+    if (hadSearch) reload();
 }
 
+async function toggleSave(btn) {
+    if (!isApplicant) {
+        location.href = '/login?next=' + encodeURIComponent(location.pathname + location.search);
+        return;
+    }
+    const id = Number(btn.dataset.save);
+    const wasSaved = savedJobs.has(id);
+    btn.setAttribute('aria-busy', 'true');
+    try {
+        await savedJobs.toggle(id);
+        if (state.tab === 'saved' || !wasSaved) await savedJobs.load();
+        state.savedError = false;
+        toast(wasSaved ? 'Dihapus dari lowongan tersimpan.' : 'Lowongan disimpan.', 'success', 2200);
+    } catch (err) {
+        toast(err.message || 'Gagal memperbarui simpanan. Coba lagi.', 'error');
+    }
+    render();
+    // Kembalikan fokus ke tombol yang sama setelah daftar dirender ulang; ikon berdenyut saat disimpan
+    const again = el('cat-list').querySelector(`[data-save="${id}"]`);
+    again?.focus();
+    if (again && savedJobs.has(id)) again.classList.add('is-pop');
+}
+
+/** Perubahan isian filter dari panel samping atau panel bawah. */
+function onFilterInput(e, source) {
+    const t = e.target;
+    const g = t.dataset?.f;
+    if (!g) return;
+    if (g === 'skillq') {
+        state.skillQuery = t.value;
+        const f = facets();
+        document.querySelectorAll('[data-skill-list]').forEach((box) => { box.innerHTML = skillListHtml(f); });
+        return;
+    }
+    if (e.type === 'input') return;
+    const sets = { match: state.match, type: state.types, skill: state.skills };
+    if (sets[g]) t.checked ? sets[g].add(t.value) : sets[g].delete(t.value);
+    if (g === 'city') state.city = t.value;
+    if (g === 'salmin') state.salMin = Number(t.value);
+    if (g === 'salmax') state.salMax = Number(t.value);
+    filtersChanged(source);
+}
+
+function onFilterClick(e, source) {
+    const more = e.target.closest('[data-skill-more]');
+    if (more) {
+        state.skillMore = !state.skillMore;
+        const f = facets();
+        document.querySelectorAll('[data-skill-list]').forEach((box) => { box.innerHTML = skillListHtml(f); });
+        e.currentTarget.querySelector('[data-skill-more]')?.focus();
+        return;
+    }
+    if (e.target.closest('[data-freset]')) {
+        resetFilters();
+        filtersChanged();
+    }
+}
+
+// ------------------------------------------------------------------ mulai
 document.addEventListener('DOMContentLoaded', async () => {
-    initMobileFilters();
-    const sortSel = el('catalog-sort');
-    if (!isApplicant) sortSel.querySelector('[data-applicant-only]')?.remove();
-    if (!isApplicant) el('catalog-subtitle').textContent = 'Cari dan bandingkan lowongan yang sedang dibuka. Masuk sebagai pelamar untuk melihat skor kecocokan dengan skill di profilmu.';
+    const sortSel = el('cat-sort');
+    if (!scored) sortSel.querySelector('[data-applicant-only]')?.remove();
     sortSel.value = state.sort;
-    el('catalog-search').value = state.search;
+    el('cat-search').value = state.search;
+    el('cat-guest').hidden = session.isLoggedIn();
+    el('cat-noskill').hidden = !(isApplicant && !skills.length);
+    if (scored) el('cat-sub').textContent = 'Jelajahi lowongan yang sedang dibuka, lengkap dengan skor kecocokan dari skill di profilmu.';
 
     try {
-        const [jobsList, appRes] = await Promise.all([
+        const [all, apps] = await Promise.all([
             fetchJobs({ sort: 'latest' }),
             isApplicant ? applications.list().catch(() => ({ data: [] })) : Promise.resolve({ data: [] }),
+            isApplicant ? savedJobs.load().catch((e) => { console.error(e); state.savedError = true; }) : Promise.resolve(),
         ]);
-        state.all = jobsList;
-        const appList = Array.isArray(appRes?.data) ? appRes.data : [];
-        state.appliedJobIds = new Set(
-            appList.filter((a) => a.status !== 'canceled').map((a) => Number(a.job_vacancy_id || a.job_id))
-        );
-        renderSummary();
-        renderFilterOptions();
+        state.all = all;
+        const list = Array.isArray(apps?.data) ? apps.data : [];
+        state.applied = new Set(list.filter((a) => a.status !== 'canceled').map((a) => Number(a.job_vacancy_id || a.job_id)));
     } catch (err) {
         console.error(err);
     }
+    // Lokasi dari alamat yang tidak ada di data diabaikan
+    if (state.city && !state.all.some((j) => cityKey(j) === state.city)) state.city = '';
+    renderHero();
+    renderSideFilters();
     await reload();
 
-    // Filter di sidebar
-    el('catalog-filters').addEventListener('change', (e) => {
-        const t = e.target;
-        if (t.name === 'match') t.checked ? state.match.add(t.value) : state.match.delete(t.value);
-        if (t.name === 'type') t.checked ? state.types.add(t.value) : state.types.delete(t.value);
-        if (t.name === 'city') t.checked ? state.cities.add(t.value) : state.cities.delete(t.value);
-        if (t.name === 'salary') state.salary = Number(t.value);
-        renderList();
+    // Tab
+    const setTab = (tab) => { state.tab = tab; state.animate = true; render(); };
+    el('cat-tab-all').addEventListener('click', () => setTab('all'));
+    el('cat-tab-saved').addEventListener('click', () => setTab('saved'));
+    el('cat-tabs').addEventListener('keydown', (e) => {
+        if (!isApplicant || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
+        setTab(state.tab === 'all' ? 'saved' : 'all');
+        el(state.tab === 'all' ? 'cat-tab-all' : 'cat-tab-saved').focus();
     });
 
-    el('filter-city-search')?.addEventListener('input', (e) => {
-        state.cityQuery = e.target.value.trim();
-        renderFilterOptions();
-    });
-
-    el('filter-salary-min')?.addEventListener('input', (e) => {
-        state.salaryMin = Number(e.target.value) || 0;
-        renderList();
-    });
-
-    el('filter-salary-max')?.addEventListener('input', (e) => {
-        state.salaryMax = Number(e.target.value) || 0;
-        renderList();
-    });
-
-    el('filter-reset').addEventListener('click', resetFilters);
-    document.querySelector('[data-reset-filters]')?.addEventListener('click', () => {
-        state.search = '';
-        state.skill = '';
-        el('catalog-search').value = '';
-        resetFilters();
-        reload();
-    });
-
-    // Pencarian (debounce) dan urutan
+    // Pencarian di kepala halaman: ketik (dengan jeda) atau tekan Cari
     let timer;
-    el('catalog-search').addEventListener('input', (e) => {
+    const runSearch = () => {
         clearTimeout(timer);
-        timer = setTimeout(() => { state.search = e.target.value.trim(); reload(); }, 300);
+        const q = el('cat-search').value.trim();
+        if (q === state.search) return;
+        state.search = q;
+        if (state.tab !== 'all') state.tab = 'all';
+        reload();
+    };
+    el('cat-search').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(runSearch, 350); });
+    el('cat-bar').addEventListener('submit', (e) => {
+        e.preventDefault();
+        runSearch();
+        if (state.tab !== 'all') setTab('all');
+        el('cat-list').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     });
+    el('cat-hero-city').addEventListener('change', (e) => { state.city = e.target.value; filtersChanged(); });
     sortSel.addEventListener('change', () => { state.sort = sortSel.value; reload(); });
 
-    // Simpan lowongan (di browser)
-    el('catalog-list').addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-save-job]');
-        if (!btn) return;
-        e.preventDefault();
-        const saved = savedJobs.toggle(btn.dataset.saveJob);
-        btn.setAttribute('aria-pressed', String(saved));
-        btn.setAttribute('aria-label', saved ? 'Hapus dari tersimpan' : 'Simpan lowongan');
+    // Panel filter samping
+    const side = el('cat-filters');
+    side.addEventListener('change', (e) => onFilterInput(e, 'side'));
+    side.addEventListener('input', (e) => onFilterInput(e, 'side'));
+    side.addEventListener('click', (e) => onFilterClick(e, 'side'));
+    document.querySelector('.cat-side-head [data-freset]').addEventListener('click', () => { resetFilters(); filtersChanged(); });
+
+    // Filter aktif
+    el('cat-active').addEventListener('click', (e) => {
+        if (e.target.closest('[data-reset]')) { resetAll(); return; }
+        const c = e.target.closest('[data-rm]');
+        if (!c) return;
+        const { rm, v } = c.dataset;
+        if (rm === 'match') state.match.delete(v);
+        if (rm === 'type') state.types.delete(v);
+        if (rm === 'skill') state.skills.delete(v);
+        if (rm === 'city') state.city = '';
+        if (rm === 'salary') { state.salMin = 0; state.salMax = 0; }
+        filtersChanged();
+        el('cat-active').querySelector('.cat-chip')?.focus();
     });
+
+    el('cat-filter-btn').addEventListener('click', () => setDrawer(true));
+
+    // Aksi di daftar
+    el('cat-list').addEventListener('click', (e) => {
+        const save = e.target.closest('[data-save]');
+        if (save) { e.preventDefault(); toggleSave(save); return; }
+        if (e.target.closest('[data-reset]')) resetAll();
+        if (e.target.closest('[data-retry]')) { state.error = false; state.loading = true; reload(); }
+        if (e.target.closest('[data-goto-all]')) setTab('all');
+    });
+
+    // Panel filter bawah (ponsel dan tablet)
+    const layer = el('cat-layer');
+    layer.addEventListener('click', (e) => {
+        if (e.target.closest('[data-fclose]')) { setDrawer(false); return; }
+        onFilterClick(e, 'sheet');
+    });
+    layer.addEventListener('change', (e) => onFilterInput(e, 'sheet'));
+    layer.addEventListener('input', (e) => onFilterInput(e, 'sheet'));
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && state.drawer && !document.querySelector('.jh-dialog')) setDrawer(false);
+    });
+    // Panel bawah ditutup otomatis bila layar melebar dan panel samping tampil
+    matchMedia('(min-width: 1024px)').addEventListener('change', (m) => { if (m.matches && state.drawer) setDrawer(false); });
 });

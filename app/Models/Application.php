@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
@@ -30,6 +31,7 @@ class Application extends Model
         'matched_skills', // Keahlian yang cocok (JSON)
         'missing_skills', // Keahlian lowongan yang belum dimiliki (JSON)
         'status',         // submitted, in_review, canceled, interview, offering, rejected
+        'job_snapshot',   // Salinan isi lowongan saat lamaran dikirim (JSON, null untuk lamaran lama)
     ];
 
     /**
@@ -41,6 +43,7 @@ class Application extends Model
             'match_score' => 'float',
             'matched_skills' => 'array',
             'missing_skills' => 'array',
+            'job_snapshot' => 'array',
         ];
     }
 
@@ -66,5 +69,13 @@ class Application extends Model
     public function pipelineTimeline(): HasOne
     {
         return $this->hasOne(PipelineTimeline::class, 'application_id');
+    }
+
+    /**
+     * Relasi: Pesan antara pelamar dan recruiter untuk lamaran ini.
+     */
+    public function messages(): HasMany
+    {
+        return $this->hasMany(ApplicationMessage::class, 'application_id');
     }
 }

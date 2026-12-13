@@ -126,6 +126,7 @@ class JobVacancyController extends Controller
         // 7. Eksekusi query dengan paginasi aman (dibatasi maksimum 50 item per halaman)
         $perPage = min(50, max(1, (int) $request->input('per_page', 10)));
         $paginated = $query->paginate($perPage);
+        JobVacancy::attachCompanyLogos($paginated->items());
 
         // 8. Kembalikan response HTTP 200 OK beserta rincian informasi pagination
         return $this->successResponse(
@@ -155,10 +156,11 @@ class JobVacancyController extends Controller
         $job = JobVacancy::with('recruiter:id,name,email')->find($id);
 
         // Draft dan arsip diperlakukan tidak ada bagi publik; pemiliknya melihatnya lewat /api/jobs/my
-        $hiddenDemo = $job && $job->isDemoData() && \App\Models\PlatformSetting::read('hide_demo_jobs');
-        if (! $job || ! in_array($job->status, self::PUBLIC_STATUSES, true) || $job->moderation_status === 'removed' || $hiddenDemo) {
+        if (! $job || ! $job->isPubliclyVisible()) {
             return $this->notFoundResponse('Lowongan pekerjaan yang dicari tidak ditemukan.');
         }
+
+        JobVacancy::attachCompanyLogos([$job]);
 
         return $this->successResponse($job, 'Detail lowongan pekerjaan berhasil diambil.');
     }
