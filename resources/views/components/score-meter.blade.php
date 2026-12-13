@@ -58,7 +58,7 @@ if ($s >= 80) {
     </div>
 
     @if($showLabels)
-        <div class="flex items-center justify-between text-[11px] text-[#627080] font-medium pt-0.5">
+        <div class="flex items-center justify-between text-[.6875rem] text-[#627080] font-medium pt-0.5">
             <span>0%</span>
             <span class="pl-4">50% (Cocok)</span>
             <span>80% (Unggul)</span>

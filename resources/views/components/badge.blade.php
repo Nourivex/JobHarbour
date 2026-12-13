@@ -5,7 +5,7 @@
 
 @php
 $sizeClasses = [
-    'sm' => 'text-[11px] px-2 py-0.5 rounded-full font-medium',
+    'sm' => 'text-[.6875rem] px-2 py-0.5 rounded-full font-medium',
     'md' => 'text-xs px-2.5 py-1 rounded-full font-semibold',
     'lg' => 'text-sm px-3 py-1.5 rounded-full font-semibold',
 ][$size] ?? 'text-xs px-2.5 py-1 rounded-full font-semibold';

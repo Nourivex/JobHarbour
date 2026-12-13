@@ -120,6 +120,8 @@ function mount(host) {
     });
 
     load();
+    // Halaman lain bisa meminta lonceng memuat ulang, misalnya setelah pesan ditandai dibaca
+    window.addEventListener('jh:notifications-refresh', () => load());
     setInterval(() => { if (document.visibilityState === 'visible') load(); }, POLL_MS);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') load(); });
 }

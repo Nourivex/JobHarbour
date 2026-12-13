@@ -1,83 +1,65 @@
-<x-layouts.app title="Detail Lowongan - JobHarbour">
+<x-layouts.app title="Detail Lowongan - JobHarbour" :portal="true">
 
-    <div id="job-detail-root" data-job-id="{{ $jobId }}" class="max-w-[1240px] mx-auto px-5 sm:px-8 py-6 sm:py-8">
+    <div id="job-detail-root" data-job-id="{{ $jobId }}" class="ap-wrap ap-wide jd" aria-busy="true">
 
-        <!-- Navigasi balik + breadcrumb -->
-        <nav class="flex flex-wrap items-center gap-3 text-sm" aria-label="Breadcrumb">
-            <a id="detail-back" href="/catalog" class="btn-press inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-white border border-[#E2E7ED] font-semibold text-[#0B1B2B] hover:border-[#C5CFDA]">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
-                Kembali ke Hasil Pencarian
-            </a>
-            <ol class="flex flex-wrap items-center gap-2 text-[#627080]">
-                <li><a href="/catalog" class="hover:text-[#0B1B2B]">Lowongan</a></li>
-                <li aria-hidden="true">&rsaquo;</li>
-                <li id="detail-crumb" class="text-[#0B1B2B] font-medium" aria-current="page">Memuat...</li>
+        <nav class="jd-crumbs" aria-label="Navigasi">
+            <a id="detail-back" href="/catalog" class="jd-back"><x-icon name="arrow-left" class="w-4 h-4" />Kembali ke daftar lowongan</a>
+            <ol class="jd-trail">
+                <li><a href="/catalog">Lowongan</a></li>
+                <li aria-current="page" id="detail-crumb">Detail lowongan</li>
             </ol>
         </nav>
 
-        <!-- Keadaan: tidak ditemukan / gagal -->
-        <div id="detail-error" class="hidden mt-6 rounded-2xl border border-dashed border-[#C5CFDA] bg-white p-12 text-center">
-            <p id="detail-error-title" class="text-lg font-extrabold text-[#0B1B2B]">Lowongan tidak ditemukan</p>
-            <p id="detail-error-text" class="mt-1 text-[#3D4B5C]">Lowongan ini mungkin sudah dihapus atau tautannya salah.</p>
-            <a href="/catalog" class="btn-press mt-5 inline-flex items-center h-11 px-5 rounded-xl bg-[#0C2238] text-white font-semibold">Lihat lowongan lain</a>
+        <!-- Tidak ditemukan / gagal dimuat -->
+        <div id="detail-error" class="ap-empty" hidden>
+            <x-icon name="alert-triangle" class="w-6 h-6" />
+            <b id="detail-error-title">Lowongan tidak ditemukan</b>
+            <span id="detail-error-text">Lowongan ini mungkin sudah ditutup, dihapus, atau tautannya salah.</span>
+            <a href="/catalog" class="ap-btn ap-btn-secondary ap-btn-sm">Lihat lowongan lain</a>
         </div>
 
-        <div id="detail-content" class="mt-6 grid lg:grid-cols-[minmax(0,1fr)_370px] gap-6 items-start">
-
-            <!-- ====================================================== -->
-            <!-- KIRI: ringkasan + tab                                  -->
-            <!-- ====================================================== -->
-            <div class="min-w-0 bg-white rounded-3xl border border-[#E2E7ED]">
-                <header id="detail-header" class="p-5 sm:p-7">
-                    <div class="h-[132px] rounded-2xl animate-skeleton bg-[#F4F6F8]"></div>
+        <div id="detail-content" class="jd-grid">
+            <article class="jd-main">
+                <header id="detail-header" class="jd-head">
+                    <div class="ap-skel jd-logo" aria-hidden="true"></div>
+                    <div class="grid gap-2.5 flex-1" aria-hidden="true">
+                        <div class="ap-skel h-7 w-2/3"></div>
+                        <div class="ap-skel h-4 w-1/3"></div>
+                        <div class="ap-skel h-4 w-1/2"></div>
+                    </div>
                 </header>
 
-                <div class="px-5 sm:px-7 border-b border-[#E2E7ED]">
-                    <div role="tablist" aria-label="Bagian detail lowongan" class="flex gap-2 -mb-px overflow-x-auto">
-                        <button type="button" role="tab" id="tab-detail" aria-selected="true" aria-controls="panel-detail" class="detail-tab">
-                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
-                            Detail Pekerjaan
-                        </button>
-                        <button type="button" role="tab" id="tab-process" aria-selected="false" aria-controls="panel-process" tabindex="-1" class="detail-tab">
-                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg>
-                            Proses Rekrutmen
-                        </button>
-                    </div>
+                <div class="jd-tabs" role="tablist" aria-label="Isi lowongan">
+                    <button type="button" role="tab" id="jd-tab-detail" aria-selected="true" aria-controls="jd-panel-detail" tabindex="0">
+                        <x-icon name="file-text" class="w-[1.125rem] h-[1.125rem]" />Detail Pekerjaan
+                    </button>
+                    <button type="button" role="tab" id="jd-tab-process" aria-selected="false" aria-controls="jd-panel-process" tabindex="-1">
+                        <x-icon name="trending-up" class="w-[1.125rem] h-[1.125rem]" />Proses Rekrutmen
+                    </button>
                 </div>
 
-                <div id="panel-detail" role="tabpanel" aria-labelledby="tab-detail" class="p-5 sm:p-7">
-                    <div class="h-64 rounded-2xl animate-skeleton bg-[#F4F6F8]"></div>
+                <div id="jd-panel-detail" role="tabpanel" aria-labelledby="jd-tab-detail" class="jd-panel">
+                    <div class="ap-skel h-40" aria-hidden="true"></div>
                 </div>
-                <div id="panel-process" role="tabpanel" aria-labelledby="tab-process" class="hidden p-5 sm:p-7"></div>
+                <div id="jd-panel-process" role="tabpanel" aria-labelledby="jd-tab-process" class="jd-panel" hidden></div>
 
-                <!-- Laporan: jalur bagi pelamar bila lowongan mencurigakan -->
-                <div class="px-5 sm:px-7 py-4 border-t border-[#E2E7ED] flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[#3D4B5C]">
-                    <svg class="w-4 h-4 text-[#627080]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4a1 1 0 0 1 1-1h12l-2 4 2 4H5"/></svg>
+                <p class="jd-report" id="detail-report-line">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>
                     <span>Ada yang janggal dengan lowongan ini, misalnya diminta membayar biaya?</span>
-                    <button type="button" id="detail-report" class="font-semibold text-[#B42318] hover:underline cursor-pointer">Laporkan ke admin</button>
-                </div>
-            </div>
+                    <button type="button" id="detail-report" class="jd-report-btn">Laporkan ke admin</button>
+                </p>
+            </article>
 
-            <!-- ====================================================== -->
-            <!-- KANAN: analisis kecocokan + aksi + tips                -->
-            <!-- ====================================================== -->
-            <aside class="lg:sticky lg:top-[96px] flex flex-col gap-5" aria-label="Analisis kecocokan dan aksi">
-                <section id="detail-match" class="bg-white rounded-3xl border border-[#E2E7ED] p-5 sm:p-6">
-                    <div class="h-72 rounded-2xl animate-skeleton bg-[#F4F6F8]"></div>
+            <aside class="jd-side" aria-label="Kecocokan dan aksi">
+                <section id="detail-match" class="jd-card">
+                    <div class="ap-skel h-48" aria-hidden="true"></div>
                 </section>
-
-                <section class="rounded-3xl border border-[#D3E6F7] dark:border-[#1E3A54] bg-[#EEF6FD] dark:bg-[#13283A] p-5 sm:p-6">
-                    <h2 class="flex items-center gap-2.5 text-lg font-extrabold text-[#0B1B2B]">
-                        <svg class="w-5 h-5 text-[#1B65A6]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
-                        Tips Sebelum Melamar
-                    </h2>
-                    <ul class="mt-4 space-y-2.5 text-[15px] text-[#3D4B5C]">
-                        @foreach (['Pastikan skill di profilmu sudah lengkap dan terbaru.', 'Siapkan CV dalam format PDF, maksimal 2 MB.', 'Tulis surat lamaran singkat yang menyebut pengalaman paling relevan.'] as $tip)
-                            <li class="flex gap-2.5">
-                                <svg class="w-5 h-5 shrink-0 text-[#1B65A6]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>
-                                {{ $tip }}
-                            </li>
-                        @endforeach
+                <section class="jd-card jd-tips" aria-labelledby="jd-tips-title">
+                    <h2 id="jd-tips-title"><x-icon name="info" class="w-[1.125rem] h-[1.125rem]" />Tips Sebelum Melamar</h2>
+                    <ul>
+                        <li><x-icon name="check" class="w-4 h-4" /><span>Pastikan skill di profilmu lengkap dan terbaru, karena skor kecocokan dihitung dari situ.</span></li>
+                        <li><x-icon name="check" class="w-4 h-4" /><span>Siapkan CV dalam format PDF, maksimal 2 MB.</span></li>
+                        <li><x-icon name="check" class="w-4 h-4" /><span>Tulis surat lamaran singkat yang menyebut pengalaman paling relevan.</span></li>
                     </ul>
                 </section>
             </aside>
@@ -85,43 +67,40 @@
     </div>
 
     <!-- Dialog laporan lowongan -->
-    <dialog id="report-dialog" class="report-dialog m-auto w-[min(520px,calc(100%-2rem))] rounded-2xl border border-[#E2E7ED] bg-white p-0 text-[#0B1B2B]" aria-labelledby="report-title">
-        <form id="report-form" class="p-5 sm:p-6 space-y-4" novalidate>
+    <dialog id="report-dialog" class="report-dialog m-auto w-[min(520px,calc(100%-2rem))] rounded-2xl border border-[var(--ap-line)] bg-[var(--ap-bg)] p-0 text-[var(--ap-ink)]" aria-labelledby="report-title">
+        <form id="report-form" class="p-5 sm:p-6 grid gap-4" novalidate>
             <div class="flex items-start justify-between gap-3">
                 <div>
-                    <h2 id="report-title" class="text-lg font-extrabold">Laporkan lowongan</h2>
-                    <p class="text-sm text-[#3D4B5C] mt-0.5">Laporan dikirim ke admin JobHarbour dan tidak terlihat oleh perusahaan.</p>
+                    <h2 id="report-title" class="m-0 text-lg font-bold">Laporkan lowongan</h2>
+                    <p class="ap-fine mt-0.5">Laporan dikirim ke admin JobHarbour dan tidak terlihat oleh perusahaan.</p>
                 </div>
-                <button type="button" data-report-close class="w-9 h-9 -mr-2 rounded-lg flex items-center justify-center text-[#3D4B5C] hover:bg-[#F4F6F8] cursor-pointer" aria-label="Tutup">
-                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                <button type="button" data-report-close class="ap-icon-btn shrink-0" aria-label="Tutup">
+                    <x-icon name="x" class="w-[1.125rem] h-[1.125rem]" />
                 </button>
             </div>
-            <fieldset>
-                <legend class="text-sm font-semibold mb-2">Jenis masalah</legend>
-                <div class="grid sm:grid-cols-2 gap-2" id="report-categories">
+            <fieldset class="ap-fieldset">
+                <legend>Jenis masalah</legend>
+                <div class="grid sm:grid-cols-2 gap-x-3">
                     @foreach (['scam' => 'Penipuan atau meminta biaya', 'misleading' => 'Informasi menyesatkan', 'discrimination' => 'Diskriminatif', 'spam' => 'Spam atau duplikat', 'other' => 'Lainnya'] as $value => $label)
-                        <label class="report-option flex items-center gap-2.5 rounded-xl border border-[#E2E7ED] px-3 py-2.5 text-sm cursor-pointer hover:border-[#C5CFDA]">
-                            <input type="radio" name="category" value="{{ $value }}" class="accent-[#C8460B]" @if ($loop->first) checked @endif>
-                            {{ $label }}
-                        </label>
+                        <label class="ap-check"><input type="radio" name="category" value="{{ $value }}" @if ($loop->first) checked @endif><span>{{ $label }}</span></label>
                     @endforeach
                 </div>
             </fieldset>
             <div>
-                <label for="report-description" class="text-sm font-semibold">Ceritakan yang janggal</label>
-                <textarea id="report-description" name="description" rows="4" maxlength="2000" class="mt-1.5 w-full rounded-xl border border-[#E2E7ED] bg-white px-3 py-2.5 text-[15px] text-[#0B1B2B] focus:outline-none focus:ring-2 focus:ring-[#C8460B]/30 focus:border-[#C8460B]" placeholder="contoh: Saat dihubungi, recruiter meminta biaya pelatihan Rp500.000 sebelum wawancara."></textarea>
-                <p id="report-error" class="mt-1 text-sm text-[#B42318] min-h-5" role="alert"></p>
+                <label for="report-description" class="ap-label">Ceritakan yang janggal</label>
+                <textarea id="report-description" name="description" rows="4" maxlength="2000" class="ap-textarea" placeholder="contoh: Saat dihubungi, recruiter meminta biaya pelatihan Rp500.000 sebelum wawancara."></textarea>
+                <p id="report-error" class="ap-error min-h-5" role="alert"></p>
             </div>
-            <div class="flex justify-end gap-2">
-                <button type="button" data-report-close class="h-11 px-4 rounded-xl font-semibold text-[#3D4B5C] hover:bg-[#F4F6F8] cursor-pointer">Batal</button>
-                <button type="submit" id="report-submit" class="btn-press h-11 px-5 rounded-xl font-semibold text-white bg-[#B42318] hover:bg-[#912018] cursor-pointer disabled:opacity-60">Kirim laporan</button>
+            <div class="ap-actions">
+                <button type="button" data-report-close class="ap-btn ap-btn-ghost">Batal</button>
+                <button type="submit" id="report-submit" class="ap-btn ap-btn-danger">Kirim laporan</button>
             </div>
         </form>
-        <div id="report-done" class="hidden p-6 text-center" role="status">
-            <svg class="report-check mx-auto w-14 h-14 text-[#157F3B]" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" fill="none" stroke="currentColor" stroke-width="2.5"/><path fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" d="M15 27l7 7 15-16"/></svg>
-            <p class="mt-3 text-lg font-extrabold">Laporan terkirim</p>
-            <p class="mt-1 text-sm text-[#3D4B5C]">Terima kasih. Admin JobHarbour akan memeriksa lowongan ini.</p>
-            <button type="button" data-report-close class="btn-press mt-5 h-11 px-5 rounded-xl font-semibold bg-[#0C2238] text-white cursor-pointer">Tutup</button>
+        <div id="report-done" class="p-6 text-center" role="status" hidden>
+            <x-icon name="check-circle" class="w-12 h-12 mx-auto text-[var(--ap-ok)]" />
+            <p class="mt-3 mb-0 text-lg font-bold">Laporan terkirim</p>
+            <p class="ap-fine mt-1">Terima kasih. Admin JobHarbour akan memeriksa lowongan ini.</p>
+            <button type="button" data-report-close class="ap-btn ap-btn-secondary mt-5">Tutup</button>
         </div>
     </dialog>
 

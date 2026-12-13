@@ -8,14 +8,18 @@ use App\Http\Controllers\Api\AdminUserController;
 use App\Http\Controllers\Api\AdminVerificationController;
 use App\Http\Controllers\Api\AnnouncementController;
 use App\Http\Controllers\Api\ApplicationController;
+use App\Http\Controllers\Api\ApplicationMessageController;
 use App\Http\Controllers\Api\ApplicationNoteController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CompanyController;
+use App\Http\Controllers\Api\CvDocumentController;
 use App\Http\Controllers\Api\JobVacancyController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PipelineController;
+use App\Http\Controllers\Api\ProfileSectionController;
 use App\Http\Controllers\Api\ProfileSkillController;
 use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\SavedJobController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -173,6 +177,21 @@ Route::middleware('jwt.auth')->group(function () {
     Route::put('/users/{id}/skills', [ProfileSkillController::class, 'updateSkills']);
 });
 
+// Profil profesional pelamar: pengalaman, pendidikan, tautan, prestasi (dibatasi ke pemilik token)
+Route::middleware('jwt.auth:applicant')->prefix('profile')->group(function () {
+    // Dokumen CV (didaftarkan sebelum {section} agar tidak tertangkap pola umum)
+    Route::get('/cv-documents', [CvDocumentController::class, 'index']);
+    Route::post('/cv-documents', [CvDocumentController::class, 'store'])->middleware('throttle:20,60');
+    Route::get('/cv-documents/{id}/file', [CvDocumentController::class, 'file'])->whereNumber('id');
+    Route::delete('/cv-documents/{id}', [CvDocumentController::class, 'destroy'])->whereNumber('id');
+
+    $sections = ProfileSectionController::SECTIONS;
+    Route::get('/{section}', [ProfileSectionController::class, 'index'])->whereIn('section', $sections);
+    Route::post('/{section}', [ProfileSectionController::class, 'store'])->whereIn('section', $sections);
+    Route::put('/{section}/{id}', [ProfileSectionController::class, 'update'])->whereIn('section', $sections)->whereNumber('id');
+    Route::delete('/{section}/{id}', [ProfileSectionController::class, 'destroy'])->whereIn('section', $sections)->whereNumber('id');
+});
+
 // =========================================================================
 // 3. Service 2: Job Catalog Service
 // =========================================================================
@@ -189,6 +208,13 @@ Route::post('/jobs', [JobVacancyController::class, 'store'])->middleware('jwt.au
 Route::put('/jobs/{id}', [JobVacancyController::class, 'update'])->middleware('jwt.auth:recruiter');
 Route::patch('/jobs/{id}', [JobVacancyController::class, 'update'])->middleware('jwt.auth:recruiter');
 Route::delete('/jobs/{id}', [JobVacancyController::class, 'destroy'])->middleware('jwt.auth:recruiter');
+
+// Lowongan tersimpan milik pelamar (dibatasi ke akun pemilik token)
+Route::middleware('jwt.auth:applicant')->prefix('saved-jobs')->group(function () {
+    Route::get('/', [SavedJobController::class, 'index']);
+    Route::post('/', [SavedJobController::class, 'store']);
+    Route::delete('/{jobId}', [SavedJobController::class, 'destroy'])->whereNumber('jobId');
+});
 
 // =========================================================================
 // 4. Service 3: Application & Matchmaking Service
@@ -213,6 +239,16 @@ Route::middleware('jwt.auth:recruiter')->group(function () {
     Route::get('/applications/{id}/notes', [ApplicationNoteController::class, 'index'])->whereNumber('id');
     Route::post('/applications/{id}/notes', [ApplicationNoteController::class, 'store'])->whereNumber('id');
     Route::delete('/applications/{id}/notes/{noteId}', [ApplicationNoteController::class, 'destroy'])->whereNumber(['id', 'noteId']);
+});
+
+// Pesan lamaran antara pelamar dan recruiter pemilik lowongan (satu percakapan per lamaran).
+// Peserta diperiksa di controller untuk setiap permintaan; admin tidak membaca isi percakapan.
+Route::middleware('jwt.auth')->group(function () {
+    Route::get('/conversations', [ApplicationMessageController::class, 'conversations']);
+    Route::get('/applications/{id}/messages', [ApplicationMessageController::class, 'index'])->whereNumber('id');
+    Route::post('/applications/{id}/messages', [ApplicationMessageController::class, 'store'])->whereNumber('id')->middleware('throttle:30,1');
+    Route::post('/applications/{id}/messages/read', [ApplicationMessageController::class, 'markRead'])->whereNumber('id');
+    Route::get('/messages/{id}/attachment', [ApplicationMessageController::class, 'attachment'])->whereNumber('id');
 });
 
 // =========================================================================

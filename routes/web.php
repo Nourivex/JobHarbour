@@ -37,6 +37,16 @@ Route::get('/profile', function () {
     return view('pages.profile');
 })->name('page.profile');
 
+// CV ATS yang disusun dari data profil pelamar (dicetak atau disimpan sebagai PDF lewat browser)
+Route::get('/profile/cv', function () {
+    return view('pages.cv-builder');
+})->name('page.cv-builder');
+
+// Pratinjau profil pelamar (hanya untuk pemilik akun, data dari API yang sama dengan halaman Profil)
+Route::get('/profile/preview', function () {
+    return view('pages.profile-preview');
+})->name('page.profile-preview');
+
 // Portal Recruiter (workspace dengan sidebar). Hak akses diperiksa di sisi klien lewat token JWT,
 // dan setiap data tetap dilindungi middleware jwt.auth di API.
 Route::prefix('recruiter')->name('recruiter.')->group(function () {
@@ -45,6 +55,7 @@ Route::prefix('recruiter')->name('recruiter.')->group(function () {
     Route::get('/jobs/{id}', fn (int $id) => view('recruiter.job-detail', ['jobId' => $id]))->whereNumber('id')->name('job');
     Route::view('/pipeline', 'recruiter.pipeline')->name('pipeline');
     Route::view('/interviews', 'recruiter.interviews')->name('interviews');
+    Route::view('/messages', 'recruiter.messages')->name('messages');
     Route::view('/analytics', 'recruiter.analytics')->name('analytics');
     Route::get('/candidates/{id}', fn (int $id) => view('recruiter.candidate', ['applicationId' => $id]))->whereNumber('id')->name('candidate');
     Route::view('/company', 'recruiter.company')->name('company');

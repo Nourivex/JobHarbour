@@ -4,6 +4,7 @@
         ['key' => 'jobs', 'href' => '/recruiter/jobs', 'icon' => 'briefcase-business', 'label' => 'Lowongan'],
         ['key' => 'pipeline', 'href' => '/recruiter/pipeline', 'icon' => 'users', 'label' => 'Kandidat'],
         ['key' => 'interviews', 'href' => '/recruiter/interviews', 'icon' => 'calendar-days', 'label' => 'Wawancara'],
+        ['key' => 'messages', 'href' => '/recruiter/messages', 'icon' => 'messages-square', 'label' => 'Pesan'],
         ['key' => 'analytics', 'href' => '/recruiter/analytics', 'icon' => 'chart-column', 'label' => 'Analitik'],
     ];
     $companyNav = [
@@ -72,6 +73,9 @@
                         @endif
                         @if ($item['key'] === 'interviews')
                             <span id="ws-nav-interviews" class="ws-nav-count hidden" title="Wawancara 7 hari ke depan"></span>
+                        @endif
+                        @if ($item['key'] === 'messages')
+                            <span id="ws-nav-messages" class="ws-nav-count hidden" title="Pesan pelamar belum dibaca"></span>
                         @endif
                     </a>
                 @endforeach

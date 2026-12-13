@@ -985,7 +985,7 @@ function ensureRejectDialog() {
                 ${templateChips(BULK_REJECT)}
                 <textarea id="cw-reject-notes" name="notes" rows="3" maxlength="1000" class="ws-input" placeholder="contoh: Posisi sudah terisi oleh kandidat lain."></textarea>
                 <p class="ws-error" data-error-for="notes"></p>
-                <p class="ws-help">Alasan yang sama dicatat di linimasa setiap kandidat. Keputusan tidak dapat dibatalkan.</p>
+                <p class="ws-help">Alasan yang sama dicatat di linimasa setiap kandidat dan terlihat oleh pelamar. Keputusan tidak dapat dibatalkan.</p>
             </div>
             <div class="ws-dialog-foot">
                 <button type="button" class="ws-btn ws-btn-ghost" data-dialog-close>Batal</button>

@@ -1,0 +1,85 @@
+/* Pesan lamaran di Portal Recruiter: percakapan per lamaran dan halaman daftar percakapan. Memakai token --ws-*. */
+.wm-chat { display: flex; flex-direction: column; min-height: 0; height: 100%; background: var(--ws-surface); border: 1px solid var(--ws-border); border-radius: var(--ws-r-lg); overflow: hidden; }
+.wm-thread { flex: 1 1 auto; min-height: 280px; max-height: min(62vh, 640px); overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 0.85rem; padding: 1.1rem 1.1rem 0.6rem; scroll-behavior: smooth; }
+.wm-thread:focus-visible { outline: none; box-shadow: inset var(--ws-focus); }
+.wm-page .wm-thread { max-height: none; }
+.wm-day { align-self: center; font-size: 12px; font-weight: 600; color: var(--ws-muted); background: var(--ws-surface-2); padding: 0.2rem 0.7rem; border-radius: 9999px; }
+.wm-new { display: flex; align-items: center; gap: 0.6rem; font-size: 12px; font-weight: 600; color: var(--ws-accent-text); }
+.wm-new::before, .wm-new::after { content: ""; flex: 1; height: 1px; background: color-mix(in srgb, var(--ws-accent) 40%, transparent); }
+.wm-msg { display: flex; gap: 0.6rem; align-items: flex-start; max-width: min(100%, 560px); }
+.wm-msg.is-mine { flex-direction: row-reverse; align-self: flex-end; }
+.wm-ava { flex: none; width: 2rem; height: 2rem; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; background: var(--ws-primary-soft); color: var(--ws-navy); }
+html.dark .wm-ava { background: var(--ws-surface-2); color: var(--ws-text); }
+.wm-msg.is-mine .wm-ava { background: var(--ws-navy); color: #FFFFFF; }
+.wm-body { min-width: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.wm-msg.is-mine .wm-body { align-items: flex-end; }
+.wm-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; font-size: 12px; color: var(--ws-muted); }
+.wm-meta b { color: var(--ws-text); font-weight: 600; font-size: 13px; }
+.wm-kind { font-size: 11px; font-weight: 600; padding: 0.05rem 0.5rem; border-radius: 9999px; background: var(--ws-info-soft); color: var(--ws-info); }
+.wm-bubble { padding: 0.6rem 0.85rem; border-radius: 0.95rem; border-top-left-radius: 0.3rem; background: var(--ws-surface-2); color: var(--ws-text); font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.wm-msg.is-mine .wm-bubble { background: var(--ws-navy); color: #F4F6F8; border-top-left-radius: 0.95rem; border-top-right-radius: 0.3rem; }
+html.dark .wm-msg.is-mine .wm-bubble { background: #1F3A57; }
+.wm-file { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.5rem 0.5rem 0.6rem; border: 1px solid var(--ws-border); border-radius: var(--ws-r-md); background: var(--ws-surface); max-width: 320px; width: 100%; }
+.wm-file-ic { flex: none; width: 2.2rem; height: 2.2rem; border-radius: 0.5rem; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; background: var(--ws-danger-soft); color: var(--ws-danger); }
+.wm-file b { display: block; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wm-file small { font-size: 12px; color: var(--ws-muted); }
+.wm-file > .min-w-0 { flex: 1; }
+.wm-read { font-size: 11px; color: var(--ws-muted); }
+.wm-empty { margin: auto; max-width: 360px; display: flex; flex-direction: column; align-items: center; gap: 0.45rem; text-align: center; padding: 2rem 1rem; color: var(--ws-muted); font-size: 14px; }
+.wm-empty b { color: var(--ws-text); font-size: 15px; }
+.wm-compose { border-top: 1px solid var(--ws-border); padding: 0.7rem 0.8rem 0.6rem; display: grid; gap: 0.45rem; background: var(--ws-surface); }
+.wm-row { display: flex; align-items: flex-end; gap: 0.5rem; }
+.wm-input { flex: 1; min-width: 0; resize: none; min-height: 2.6rem; max-height: 160px; padding: 0.6rem 0.8rem; border: 1px solid var(--ws-border-strong); border-radius: 1.3rem; background: var(--ws-surface); color: var(--ws-text); font-size: 14px; line-height: 1.45; }
+.wm-input:focus { outline: none; border-color: var(--ws-accent); box-shadow: var(--ws-focus); }
+.wm-round { flex: none; width: 2.6rem; height: 2.6rem; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; color: var(--ws-text-2); background: var(--ws-surface-2); cursor: pointer; transition: background-color 150ms ease, transform 150ms var(--ws-ease); }
+.wm-round:hover { background: var(--ws-primary-soft); }
+.wm-round:focus-within, .wm-round:focus-visible { outline: none; box-shadow: var(--ws-focus); }
+.wm-round:active { transform: scale(0.95); }
+.wm-round.is-send { background: var(--ws-primary); color: var(--ws-on-primary); }
+.wm-round.is-send:hover { background: var(--ws-primary-hover); }
+html.dark .wm-round.is-send { background: var(--ws-accent); }
+.wm-round[disabled] { opacity: 0.6; cursor: not-allowed; }
+.wm-opts { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; font-size: 12px; color: var(--ws-muted); }
+.wm-select { height: 2rem; padding: 0 1.6rem 0 0.6rem; border: 1px solid var(--ws-border); border-radius: var(--ws-r-sm); background-color: var(--ws-surface); color: var(--ws-text); font-size: 13px; }
+.wm-attach { display: inline-flex; align-items: center; gap: 0.45rem; max-width: 100%; justify-self: start; padding: 0.3rem 0.4rem 0.3rem 0.6rem; border-radius: 9999px; background: var(--ws-surface-2); font-size: 13px; }
+.wm-attach b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+.wm-attach button { width: 1.5rem; height: 1.5rem; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; }
+.wm-attach button:hover { background: var(--ws-border); }
+.wm-prog { height: 4px; border-radius: 9999px; background: var(--ws-surface-2); overflow: hidden; }
+.wm-prog i { display: block; height: 100%; background: var(--ws-accent); transition: width 150ms linear; }
+.wm-closed { display: flex; align-items: center; gap: 0.5rem; border-top: 1px solid var(--ws-border); padding: 0.85rem 1rem; font-size: 13px; color: var(--ws-muted); background: var(--ws-surface-2); }
+.wm-spin { width: 1rem; height: 1rem; border-radius: 9999px; border: 2px solid currentColor; border-right-color: transparent; animation: ws-spin 700ms linear infinite; }
+
+/* Halaman Pesan: daftar percakapan dan isi percakapan */
+.wm-page { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); gap: 1rem; height: calc(100dvh - 12rem); min-height: 520px; }
+.wm-list { display: flex; flex-direction: column; min-height: 0; background: var(--ws-surface); border: 1px solid var(--ws-border); border-radius: var(--ws-r-lg); overflow: hidden; }
+.wm-list-head { padding: 0.8rem; border-bottom: 1px solid var(--ws-border); display: grid; gap: 0.5rem; }
+.wm-list-body { flex: 1; overflow-y: auto; }
+.wm-conv { display: flex; gap: 0.7rem; width: 100%; text-align: left; padding: 0.8rem 0.9rem; border-bottom: 1px solid var(--ws-border); transition: background-color 150ms ease; }
+.wm-conv:hover { background: var(--ws-surface-2); }
+.wm-conv:focus-visible { outline: none; box-shadow: inset var(--ws-focus); }
+.wm-conv[aria-current="true"] { background: var(--ws-accent-soft); box-shadow: inset 3px 0 0 var(--ws-accent); }
+html.dark .wm-conv[aria-current="true"] { background: color-mix(in srgb, var(--ws-accent) 14%, var(--ws-surface)); }
+.wm-conv-main { flex: 1; min-width: 0; display: grid; gap: 0.15rem; }
+.wm-conv-top { display: flex; align-items: baseline; gap: 0.5rem; }
+.wm-conv-top b { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wm-conv-top time { flex: none; font-size: 12px; color: var(--ws-muted); }
+.wm-conv-sub, .wm-conv-last { font-size: 13px; color: var(--ws-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wm-conv.is-unread .wm-conv-last { color: var(--ws-text); font-weight: 600; }
+.wm-unread { flex: none; min-width: 1.3rem; height: 1.3rem; padding: 0 0.35rem; border-radius: 9999px; background: var(--ws-accent); color: #FFFFFF; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.wm-pane { display: flex; flex-direction: column; min-height: 0; gap: 0.6rem; }
+.wm-pane-head { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; }
+.wm-pane .wm-chat { flex: 1; }
+@media (min-width: 900px) { .wm-back { display: none; } }
+
+@media (max-width: 899px) {
+    .wm-page { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 0; }
+    .wm-page.has-open .wm-list { display: none; }
+    .wm-page:not(.has-open) .wm-pane { display: none; }
+    .wm-page .wm-thread { max-height: calc(100dvh - 19rem); min-height: 320px; }
+    .wm-list-body { max-height: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .wm-thread { scroll-behavior: auto; }
+    .wm-round, .wm-prog i { transition: none; }
+}

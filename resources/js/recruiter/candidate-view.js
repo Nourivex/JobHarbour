@@ -345,8 +345,9 @@ export function renderActions(container, app, { mode = null, job = null, onMoved
             <div>
                 <label class="ws-label" for="cv-note-${app.id}">${isReject ? 'Alasan penolakan' : 'Catatan'} ${isReject ? '' : '<span class="opt">(opsional)</span>'}</label>
                 ${templates.length ? templateChips(templates) : ''}
-                <textarea id="cv-note-${app.id}" name="notes" rows="2" maxlength="1000" class="ws-input" placeholder="${isReject ? 'contoh: Belum menguasai Redis yang wajib untuk posisi ini.' : 'Catatan untuk tim atau tahap berikutnya'}"></textarea>
+                <textarea id="cv-note-${app.id}" name="notes" rows="2" maxlength="1000" class="ws-input" placeholder="${isReject ? 'contoh: Belum menguasai Redis yang wajib untuk posisi ini.' : 'contoh: Silakan siapkan portofolio untuk sesi berikutnya.'}"></textarea>
                 <p class="ws-error" data-error-for="notes"></p>
+                <p class="ws-help">${icon('eye', 'w-3.5 h-3.5 inline -mt-0.5 mr-1')}Terlihat oleh pelamar di linimasa lamarannya. Untuk catatan internal tim, gunakan tab Catatan.</p>
             </div>
             <div class="flex justify-end gap-2">
                 <button type="button" class="ws-btn ws-btn-ghost" data-cancel>Batal</button>

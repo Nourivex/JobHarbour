@@ -1,5 +1,10 @@
 @import "tailwindcss";
 @import "./workspace.css" layer(components);
+@import "./ws-messages.css" layer(components);
+@import "./applicant.css";
+@import "./profile.css";
+@import "./dock.css";
+@import "./catalog.css";
 
 /* Varian dark: mengikuti kelas .dark di <html> (tombol tema situs), bukan pengaturan gelap sistem operasi.
    Tanpa ini, perangkat yang memakai mode gelap sistem menampilkan sebagian elemen gelap di halaman terang. */
@@ -1088,3 +1093,48 @@ html.dark .jh-ann button:hover { background: rgba(255, 255, 255, 0.08); }
 @media (min-width: 640px) { .jh-ann { padding: 0.5rem 1.5rem; } }
 @keyframes jh-ann-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .jh-ann { animation: none; } .jh-ann.is-leaving { transition: none; } }
+
+/* ==================================================================
+   Gerak halus portal: pindah halaman (View Transitions) dan umpan balik sentuhan.
+   Hanya opacity dan transform supaya ringan; dimatikan saat pengguna memilih kurangi gerakan.
+   ================================================================== */
+#site-nav { view-transition-name: jh-nav; }
+.ap-bnav { view-transition-name: jh-bnav; }
+/* Navbar dan navigasi bawah tidak ikut bergerak: langsung berganti ke keadaan halaman baru */
+::view-transition-group(jh-nav), ::view-transition-group(jh-bnav),
+::view-transition-old(jh-nav), ::view-transition-new(jh-nav),
+::view-transition-old(jh-bnav), ::view-transition-new(jh-bnav) { animation: none; }
+::view-transition-old(jh-nav), ::view-transition-old(jh-bnav) { display: none; }
+::view-transition-old(root) { animation: jh-vt-out 110ms ease-in both; }
+::view-transition-new(root) { animation: jh-vt-in 220ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes jh-vt-out { to { opacity: 0; } }
+@keyframes jh-vt-in { from { opacity: 0; transform: translateY(.375rem); } }
+
+@keyframes jh-rise { from { opacity: 0; transform: translateY(.375rem); } }
+@keyframes jh-fade { from { opacity: 0; } }
+@keyframes jh-pop { 0% { transform: scale(1); } 40% { transform: scale(1.28); } 100% { transform: scale(1); } }
+
+/* kartu lowongan: masuk berurutan setelah filter berubah, sedikit mengecil saat ditekan */
+.cat-list.is-anim > .cat-card { animation: jh-rise .22s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(min(var(--i, 0), 8) * 28ms); }
+.cat-card:not(.is-skel):active { transform: scale(.995); }
+.cat-card { transition: border-color .15s, box-shadow .15s, background-color .15s, transform .12s; }
+.cat-save.is-pop svg, .jd-save.is-pop svg { animation: jh-pop .34s cubic-bezier(.2, .8, .2, 1); }
+.cat-save:active, .cat-chip:active, .cat-opt:active input { transform: scale(.92); }
+.cat-save, .cat-chip { transition: color .15s, border-color .15s, background-color .15s, transform .12s; }
+.cat-active:not([hidden]) > * { animation: jh-fade .16s ease-out both; }
+.ap-drawer-body .cat-group, .cat-filters [data-skill-list] > * { animation: none; }
+
+/* tab dan panel detail lowongan */
+.jd-tabs button, .cat-tabs button { transition: color .15s, border-color .2s; }
+.jd-panel:not([hidden]) { animation: jh-rise .2s cubic-bezier(.2, .8, .2, 1) both; }
+.jd-back { transition: border-color .15s, transform .12s; }
+.jd-back:active, .ap-icon-btn:active { transform: scale(.95); }
+.ap-icon-btn { transition: color .15s, border-color .15s, background-color .15s, transform .12s; }
+
+/* tautan navigasi bawah ponsel: tekan terasa */
+.ap-bnav a { transition: color .15s, transform .12s; }
+.ap-bnav a:active { transform: scale(.94); }
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
