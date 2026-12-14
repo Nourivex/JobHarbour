@@ -191,9 +191,14 @@ class DemoShowcaseSeeder extends Seeder
                 ['owner_id' => $user->id],
                 $def['company'] + ['verification_status' => 'verified', 'verified_at' => now()->subMonths(2)]
             );
-            $logoPath = "company-logos/{$company->id}/logo.png";
-            Storage::disk('local')->put($logoPath, DemoLogo::png(...$def['logo']));
-            $company->forceFill(['logo_path' => $logoPath])->save();
+            // Logo digambar dengan ekstensi GD. Tanpa GD logo dilewati (tampil inisial) agar data demo lain tetap dibuat.
+            if (DemoLogo::available()) {
+                $logoPath = "company-logos/{$company->id}/logo.png";
+                Storage::disk('local')->put($logoPath, DemoLogo::png(...$def['logo']));
+                $company->forceFill(['logo_path' => $logoPath])->save();
+            } else {
+                $this->command?->warn("Ekstensi GD tidak tersedia: logo {$company->name} dilewati.");
+            }
             $this->companies[$key] = $company;
         }
     }

@@ -8,6 +8,11 @@ namespace Database\Seeders\Support;
  */
 class DemoLogo
 {
+    public static function available(): bool
+    {
+        return function_exists('imagecreatetruecolor') && function_exists('imagepng');
+    }
+
     public static function png(string $mark, string $hex, string $bgHex = '#EAF6F8'): string
     {
         $s = 256;

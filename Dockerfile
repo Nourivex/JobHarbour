@@ -54,6 +54,7 @@ RUN docker-php-ext-configure intl && \
         zip \
         bcmath \
         intl \
+        gd \
         opcache
 
 # Konfigurasi PHP dan Opcache

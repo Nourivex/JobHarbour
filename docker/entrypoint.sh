@@ -49,7 +49,7 @@ php artisan migrate --force
 # Jalankan seeder akun demo (Budi, Recruiter, Admin) jika SEED_ON_DEPLOY=true atau pertama kali deploy
 if [ "$SEED_ON_DEPLOY" = "true" ] || [ ! -f /var/www/html/storage/.seeded ]; then
     echo "[JobHarbour] Menjalankan database seeder untuk akun demo..."
-    php artisan db:seed --force || true
+    php artisan db:seed --force || echo "[JobHarbour] PERINGATAN: seeder gagal, data demo mungkin tidak lengkap. Lihat error di atas."
     touch /var/www/html/storage/.seeded
 fi
 
